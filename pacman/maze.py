@@ -91,6 +91,19 @@ class Grid:
             raise MazeError("the playable area is too small for four corners")
         return corners[0], corners[1], corners[2], corners[3]
 
+    def distances(self, source: Position) -> dict[Position, int]:
+        """Return the walking distance from a floor tile to all floor tiles."""
+        found = {source: 0}
+        queue = deque([source])
+        while queue:
+            x, y = queue.popleft()
+            for dx, dy in _NEIGHBORS:
+                tile = (x + dx, y + dy)
+                if tile in self.floor and tile not in found:
+                    found[tile] = found[(x, y)] + 1
+                    queue.append(tile)
+        return found
+
     def is_wall(self, position: Position) -> bool:
         """Tell whether a tile is a wall; outside the grid counts as wall."""
         return position not in self.floor

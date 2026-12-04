@@ -275,3 +275,19 @@ def test_real_package_failure_is_clean() -> None:
     """The real package failing on size 0 is reported as a MazeError."""
     with pytest.raises(MazeError, match="maze generation failed"):
         generate_grid(LevelConfig(0, 5), 1)
+
+
+def test_distances_follow_the_corridors(wide_grid: Grid) -> None:
+    """Distance goes around walls, not through them."""
+    found = wide_grid.distances((1, 1))
+    assert found[(1, 1)] == 0
+    assert found[(1, 3)] == 2
+    assert found[(3, 3)] == 4
+    assert found[(9, 3)] == 10
+
+
+def test_distances_leave_walls_out(wide_grid: Grid) -> None:
+    """Only floor tiles appear in the result."""
+    found = wide_grid.distances((1, 1))
+    assert set(found) == set(wide_grid.floor)
+    assert (0, 0) not in found

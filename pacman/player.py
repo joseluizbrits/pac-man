@@ -32,7 +32,7 @@ class Direction(Enum):
         return Direction((-self.dx, -self.dy))
 
 
-def _neighbor(tile: Position, direction: Direction) -> Position:
+def neighbor(tile: Position, direction: Direction) -> Position:
     """Return the tile next to the given one in a direction."""
     return tile[0] + direction.dx, tile[1] + direction.dy
 
@@ -68,7 +68,7 @@ class Player:
         """Ask for a direction: reverse at once, or keep it for a turn."""
         if (self.direction is not None and self.progress > 0
                 and direction is self.direction.opposite):
-            self.tile = _neighbor(self.tile, self.direction)
+            self.tile = neighbor(self.tile, self.direction)
             self.direction = self.facing = direction
             self.progress = 1 - self.progress
             self.queued = None
@@ -89,7 +89,7 @@ class Player:
             self.progress += step
             remaining -= step
             if self.progress >= 1 - _EPSILON:
-                self.tile = _neighbor(self.tile, direction)
+                self.tile = neighbor(self.tile, direction)
                 self.progress = 0.0
                 reached.append(self.tile)
         return reached
@@ -106,7 +106,7 @@ class Player:
 
     def _is_open(self, direction: Direction, grid: Grid) -> bool:
         """Tell whether the tile ahead in a direction is a corridor."""
-        return not grid.is_wall(_neighbor(self.tile, direction))
+        return not grid.is_wall(neighbor(self.tile, direction))
 
     def respawn(self, tile: Position) -> None:
         """Stand still on a tile, forgetting any direction."""
