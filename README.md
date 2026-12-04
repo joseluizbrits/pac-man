@@ -122,10 +122,42 @@ executable that runs there.
 ## Resources
 
 - [Pac-Man](https://en.wikipedia.org/wiki/Pac-Man) on Wikipedia.
+- [The Pac-Man Dossier](https://pacman.holenet.info/), Jamey Pittman: how the
+  original ghosts choose their targets, the inspiration for the four
+  personalities.
+- [Introduction to A* and breadth-first search](https://www.redblobgames.com/pathfinding/a-star/introduction.html),
+  Red Blob Games: the breadth-first search used for ghost distances.
+- [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/),
+  Glenn Fiedler, and [Game Loop](https://gameprogrammingpatterns.com/game-loop.html)
+  in *Game Programming Patterns*: the fixed-step game loop.
 - [pygame documentation](https://www.pygame.org/docs/).
 - [uv documentation](https://docs.astral.sh/uv/).
+- [PyInstaller documentation](https://pyinstaller.org/en/stable/) and the
+  [itch.io creator documentation](https://itch.io/docs/creators/).
+- [PEP 257](https://peps.python.org/pep-0257/) and the
+  [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)
+  for docstrings.
 
-AI usage: to be completed as the project progresses.
+### How AI was used
+
+We used Claude Code (Anthropic) as an assistant during the whole project,
+inside a spec-driven workflow (OpenSpec): every change was first written as a
+proposal, specification, design and task list, which we read, discussed and
+approved or corrected before any code was written. Nothing went into the
+repository without our review.
+
+| Task | What the AI did | What we did |
+|---|---|---|
+| Analysis | Summarized the subject and inspected the `mazegenerator` package (real signature, bitmask format, side effects on `random` and stdout) | Checked the findings against the subject and the package, set the scope and the order of the 11 changes |
+| Planning | Drafted the proposals, specifications, designs and task lists | Reviewed each one, decided the open questions (timeout rule, meaning of `pacgum`, cheat keys, packaging approach), asked for changes |
+| Code | Wrote the code and the tests task by task, following our style guide (`CLAUDE.md`) | Reviewed the code, ran the game, asked for fixes; every task closed only with lint, strict mypy and tests clean |
+| Debugging | Investigated failures: a test suite stuck on the new main menu, mypy errors, the Linux build (Python 3.14 without pygame wheels, the glibc requirement) | Reproduced the problems on our machines and chose the fixes (pinning Python 3.13, accepting and documenting the glibc limit) |
+| Packaging | Wrote the PyInstaller spec, the launcher and the in-package instructions | Created the itch.io page, uploaded the builds, tested the executables on Windows and Linux |
+| Documentation | Drafted the README sections, the docstrings and the project management documents | Reviewed and corrected them, and wrote the final wording of this section |
+
+We can explain every part of the code: the ghost AI, the maze adapter, the
+screens and the fixed-step loop were walked through and questioned before
+being accepted, as the subject's AI rules ask.
 
 ## Configuration
 
