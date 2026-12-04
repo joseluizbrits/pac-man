@@ -141,16 +141,16 @@ executable that runs there.
 ### How AI was used
 
 We used Claude Code (Anthropic) as an assistant during the whole project,
-inside a spec-driven workflow (OpenSpec): every change was first written as a
-proposal, specification, design and task list, which we read, discussed and
-approved or corrected before any code was written. Nothing went into the
+inside a spec-driven workflow: every stage of the project was first written as
+a proposal, acceptance criteria, a design and a task list, which we read,
+discussed and approved or corrected before any code was written. Nothing went into the
 repository without our review.
 
 | Task | What the AI did | What we did |
 |---|---|---|
-| Analysis | Summarized the subject and inspected the `mazegenerator` package (real signature, bitmask format, side effects on `random` and stdout) | Checked the findings against the subject and the package, set the scope and the order of the 11 changes |
+| Analysis | Summarized the subject and inspected the `mazegenerator` package (real signature, bitmask format, side effects on `random` and stdout) | Checked the findings against the subject and the package, set the scope and the order of the 11 stages |
 | Planning | Drafted the proposals, specifications, designs and task lists | Reviewed each one, decided the open questions (timeout rule, meaning of `pacgum`, cheat keys, packaging approach), asked for changes |
-| Code | Wrote the code and the tests task by task, following our style guide (`CLAUDE.md`) | Reviewed the code, ran the game, asked for fixes; every task closed only with lint, strict mypy and tests clean |
+| Code | Wrote the code and the tests task by task, following our coding rules | Reviewed the code, ran the game, asked for fixes; every task closed only with lint, strict mypy and tests clean |
 | Debugging | Investigated failures: a test suite stuck on the new main menu, mypy errors, the Linux build (Python 3.14 without pygame wheels, the glibc requirement) | Reproduced the problems on our machines and chose the fixes (pinning Python 3.13, accepting and documenting the glibc limit) |
 | Packaging | Wrote the PyInstaller spec, the launcher and the in-package instructions | Created the itch.io page, uploaded the builds, tested the executables on Windows and Linux |
 | Documentation | Drafted the README sections, the docstrings and the project management documents | Reviewed and corrected them, and wrote the final wording of this section |
@@ -254,6 +254,20 @@ on the folder the game was started from; an absolute path is used as given.
 - Saving writes a temporary file in the same folder and swaps it in with
   `os.replace`, so an error halfway leaves the previous file intact. A save
   that fails (for example, a folder that does not exist) only logs a warning.
+
+Why it works this way:
+
+- **JSON** is readable and editable by hand, and Python reads it with no
+  extra dependency.
+- **Next to the configuration file**, because the evaluation starts the game
+  from different folders and with different configurations; each
+  configuration keeps its own table.
+- **Tolerant reading**, because the subject asks that file errors never stop
+  the game: a lost table is better than a game that does not open.
+- **Atomic saving**, because a crash or a full disk while writing would
+  otherwise leave a half-written file and lose every score.
+- **Names asked only when the score makes the table**, because a name that
+  does not enter the top 10 would never be saved or shown.
 
 The table lives in `pacman/highscore.py` (`HighscoreTable`).
 
@@ -460,25 +474,22 @@ the current screen, then calls `update` with the real time elapsed
 
 ## Project Management
 
-The project was planned and tracked with a spec-driven workflow
-([OpenSpec](https://github.com/Fission-AI/OpenSpec)). The subject was first
-broken into 11 changes, ordered by their dependencies so the game was
-playable early (walking and eating from the fifth one). Each change went
+The project was planned and tracked with a spec-driven workflow. The subject
+was first broken into 11 stages, ordered by their dependencies so the game was
+playable early (walking and eating from the fifth one). Each stage went
 through the same steps:
 
-1. **Propose**: a proposal (why), specifications (requirements with
-   WHEN/THEN scenarios, the acceptance criteria), a design (how, with the
-   alternatives turned down) and a task list, reviewed before any code.
+1. **Propose**: a proposal (why), acceptance criteria written as WHEN/THEN
+   scenarios, a design (how, with the alternatives turned down) and a task
+   list, reviewed before any code.
 2. **Apply**: the tasks one by one, each closed only with `make lint`,
    `make lint-strict` and `make test` clean, and the README updated with it.
-3. **Archive**: the requirements merged into the specifications that
-   describe the current game, and the work committed by topic.
+3. **Close**: the work committed by topic, following Conventional Commits.
 
-In numbers: 11 changes, 122 tasks, 98 requirements with 210 scenarios, and
-322 automated tests.
+The game ships with 322 automated tests.
 
 The [`project-management/`](project-management/) directory holds the
-evidence, written in Portuguese: the plan and the order of the changes, the
+evidence, written in Portuguese: the plan and the order of the stages, the
 actual timeline compared with the plan, the analysis and technical choices,
 the risk analysis, the acceptance test plan with the bugs found and fixed,
 the team organization, and the blocking points.

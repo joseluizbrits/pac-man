@@ -10,28 +10,23 @@ pequenas.
 
 ## Método
 
-O projeto seguiu um fluxo guiado por especificação, com a ferramenta
-OpenSpec. Cada entrega (uma *change*) passou por três etapas:
+O projeto seguiu um fluxo guiado por especificação. Cada entrega passou por
+três etapas:
 
-1. **Proposta**: quatro documentos escritos e revisados antes de qualquer
-   código.
-   - `proposal.md`: por que a change existe e o que muda.
-   - `specs/`: requisitos com cenários QUANDO/ENTÃO, que viram testes.
-   - `design.md`: como implementar, com as alternativas descartadas.
-   - `tasks.md`: tarefas pequenas, cada uma com a forma de verificar.
+1. **Proposta**: quatro partes escritas e revisadas antes de qualquer código.
+   - Proposta: por que a entrega existe e o que muda.
+   - Critérios de aceitação: cenários QUANDO/ENTÃO, que viram testes.
+   - Design: como implementar, com as alternativas descartadas.
+   - Tarefas: passos pequenos, cada um com a forma de verificar.
 2. **Implementação**: as tarefas são feitas em ordem e marcadas uma a uma,
    com testes, lint (`flake8`, `mypy` e `mypy --strict`) e a documentação da
-   própria change.
-3. **Arquivamento**: os requisitos são incorporados às especificações
-   principais, que descrevem o comportamento atual do jogo, e a change vai
-   para o arquivo.
-
-Cada change termina com commits no padrão *Conventional Commits*, separados
-por assunto (código, testes, documentação).
+   própria entrega.
+3. **Fechamento**: commits no padrão *Conventional Commits*, separados por
+   assunto (código, testes, documentação).
 
 ## Divisão em entregas
 
-| # | Change | Entrega |
+| # | Entrega | Entrega |
 |---|---|---|
 | 1 | `project-scaffold` | `pyproject.toml`, Makefile, `pac-man.py` com validação do argumento e captura de erros, `.flake8`, esqueleto do pacote |
 | 2 | `config-loading` | Leitura do JSON com comentários, valores padrão, *clamp* e avisos, chaves desconhecidas ignoradas |
@@ -45,7 +40,7 @@ por assunto (código, testes, documentação).
 | 10 | `cheat-mode` | Invencibilidade, congelar fantasmas, velocidade, vida extra, pular nível |
 | 11 | `packaging-itch` | PyInstaller, `make package`, instruções no pacote, publicação no itch.io |
 
-A documentação não ficou para o fim: cada change atualizou a sua parte do
+A documentação não ficou para o fim: cada entrega atualizou a sua parte do
 README.
 
 ## Dependências e ordem
@@ -71,16 +66,16 @@ README.
 ```
 
 Ordem planejada: 1 a 11, nessa sequência. A ordem foi escolhida para que o
-jogo ficasse jogável cedo (andar e comer já na change 5) e para que cada
-design aproveitasse as decisões da anterior. As changes 8 (highscore) e 10
+jogo ficasse jogável cedo (andar e comer já na entrega 5) e para que cada
+design aproveitasse as decisões da anterior. As entregas 8 (highscore) e 10
 (cheats) eram as únicas que podiam mudar de lugar.
 
 ## Critério de orientação a objetos
 
 O subject pede programação orientada a objetos. O plano definiu as classes
-esperadas por change, conferidas no fim:
+esperadas por entrega, conferidas no fim:
 
-| Change | Classes previstas | Classes entregues |
+| Entrega | Classes previstas | Classes entregues |
 |---|---|---|
 | 3 | `Grid` | `Grid` |
 | 4 | `Player`, `Pellet`, `Level` | `Player`, `Direction`, `Pellet`, `Pellets`, `Level` |

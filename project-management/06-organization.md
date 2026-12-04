@@ -7,7 +7,7 @@ de tarefas: os dois trabalharam juntos em todas as frentes (planejamento,
 código, testes, documentação, empacotamento e publicação), e cada parte do
 projeto foi feita pelos dois.
 
-As decisões foram tomadas em conjunto, na etapa de proposta de cada change:
+As decisões foram tomadas em conjunto, na etapa de proposta de cada entrega:
 a proposta, a especificação e o design só seguiam para a implementação
 depois de aprovados.
 
@@ -16,13 +16,13 @@ depois de aprovados.
 Toda decisão de comportamento ou de arquitetura ficou registrada antes de
 virar código:
 
-1. **Proposta revisada antes da implementação.** Nenhuma change começou sem
+1. **Proposta revisada antes da implementação.** Nenhuma entrega começou sem
    a proposta, a especificação, o design e as tarefas escritos e aprovados.
 2. **Alternativas por escrito.** Cada decisão do design diz o que foi
    escolhido e o que foi descartado, e por quê (resumo em
    [03-decisions.md](03-decisions.md)).
 3. **Mudanças de rumo registradas.** Quando a implementação mostrou que o
-   plano estava errado, os documentos da change foram atualizados antes de
+   plano estava errado, os documentos da entrega foram atualizados antes de
    continuar. Exemplos: a retirada do `make publish` e a build do Linux (ver
    [02-tracking.md](02-tracking.md)).
 4. **Ambiguidades do subject decididas uma vez** e documentadas no README,
@@ -33,9 +33,9 @@ virar código:
 - **Erro de teste ou de lint:** a tarefa só é marcada como concluída com
   `make lint`, `make lint-strict` e `make test` limpos.
 - **Problema que muda o plano:** a implementação para, o problema é
-  registrado e a decisão entra nos documentos da change.
+  registrado e a decisão entra nos documentos da entrega.
 - **Problema fora do código** (conta no itch.io, build em outro sistema):
-  vira uma tarefa explícita da change, verificada à mão.
+  vira uma tarefa explícita da entrega, verificada à mão.
 
 ## Regras de código
 
@@ -53,7 +53,6 @@ O projeto segue um guia de estilo próprio, além do que o subject pede:
 
 | Ferramenta | Uso |
 |---|---|
-| OpenSpec | Propostas, especificações, design, tarefas e arquivo das changes |
 | git e GitHub | Versionamento, commits no padrão *Conventional Commits* |
 | uv | Ambiente virtual, dependências e versão do Python |
 | pytest, flake8, mypy | Testes e qualidade, pelos alvos do Makefile |

@@ -18,9 +18,8 @@ README principal estão em inglês; estes documentos estão em português.
 
 - **Equipe:** duas pessoas, jbrits-m e gmarinho.
 - **Método:** desenvolvimento guiado por especificação. Cada funcionalidade
-  foi uma *change* com proposta, especificação (requisitos e cenários),
-  design e lista de tarefas, aprovada antes de ser implementada.
-- **Escopo entregue:** 11 changes, 122 tarefas, 11 especificações com 98
-  requisitos e 210 cenários, 322 testes automáticos.
+  foi uma entrega com proposta, critérios de aceitação, design e lista de
+  tarefas, aprovada antes de ser implementada.
+- **Escopo entregue:** 11 entregas e 322 testes automáticos.
 - **Publicação:** builds para Windows e Linux no itch.io, em página não
   listada (link no README principal).

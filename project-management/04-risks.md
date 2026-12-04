@@ -11,7 +11,7 @@ aconteceu. Os três últimos apareceram durante o projeto.
 | Pedido de modificação do código na avaliação | Alta | Alto | Módulos pequenos com uma responsabilidade, docstrings completas, arquitetura descrita no README | Depende da revisão do código antes da defesa |
 | O gerador global de números aleatórios é alterado pelo pacote | Certa | Médio | O jogo usa os seus próprios `random.Random`, e o adaptador restaura o estado global | Controlado e testado |
 | O avaliador não reconhece a orientação a objetos | Baixa | Médio | Entidades do jogo como classes, conferidas contra a lista do plano | Controlado (ver [01-planning.md](01-planning.md)) |
-| O empacotamento dá problema por ser feito só no fim | Média | Alto | Build mínimo com PyInstaller logo depois da change 5 | A mitigação não foi aplicada, e os problemas apareceram na change 11; foram resolvidos lá |
+| O empacotamento dá problema por ser feito só no fim | Média | Alto | Build mínimo com PyInstaller logo depois da entrega 5 | A mitigação não foi aplicada, e os problemas apareceram na entrega 11; foram resolvidos lá |
 | O pygame não tem pacote pronto para o Python do sistema | Aconteceu | Médio | Python fixado em 3.13 em `.python-version`; o `uv` baixa essa versão | Resolvido |
 | A build do Linux não abre em sistemas mais antigos | Média | Alto | Gerar a build num Linux antigo (Ubuntu 22.04) | Risco aceito: a build foi feita no Ubuntu 26.04 (glibc 2.43). O limite está documentado no README e no `README.txt` do pacote, e na própria máquina o `make package` gera uma build compatível |
 | Arquivos de teste locais vão junto no pacote | Aconteceu | Baixo | O spec esvazia `dist/pac-man/` antes de cada build | Resolvido |
