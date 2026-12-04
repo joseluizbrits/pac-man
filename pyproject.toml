@@ -1,0 +1,27 @@
+[project]
+name = "pac-man"
+version = "0.1.0"
+description = "Pac-Man arcade game built for the 42 curriculum."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pygame>=2.5",
+    "mazegenerator",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+mazegenerator = { path = "mazegenerator-2.1.0-py3-none-any.whl" }
+
+[dependency-groups]
+dev = [
+    "flake8",
+    "mypy",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
