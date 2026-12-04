@@ -165,14 +165,14 @@ def test_elapsed_time_counts_updates(wide_grid: Grid) -> None:
     level.update(0.5)
     level.update(0.25)
     assert level.elapsed == 0.75
-    assert level.remaining_time(90) == 89.25
+    assert level.remaining_time == 89.25
 
 
 def test_remaining_time_stops_at_zero(wide_grid: Grid) -> None:
     """Time left never goes negative."""
     level = make_level(wide_grid)
-    level.update(100)
-    assert level.remaining_time(90) == 0.0
+    level.elapsed = 100
+    assert level.remaining_time == 0.0
 
 
 def test_each_corner_holds_a_chasing_ghost(wide_grid: Grid) -> None:
@@ -270,3 +270,37 @@ def test_last_life_ends_the_level(wide_grid: Grid) -> None:
     level.ghosts[0].tile = level.player.tile
     level.update(1 / 120)
     assert level.over
+
+
+def test_time_running_out_costs_a_life(wide_grid: Grid) -> None:
+    """At zero the player loses a life, goes home and the clock restarts."""
+    level = make_level(wide_grid, ghosts=True)
+    level.pellets.eat(next(iter(level.pellets.pacgums)))
+    left = level.pellets.remaining
+    level.player.tile = (6, 1)
+    level.elapsed = level.time_limit - 0.01
+    level.update(0.02)
+    assert level.player.lives == CONFIG.lives - 1
+    assert level.player.tile == wide_grid.spawn
+    assert [g.tile for g in level.ghosts] == list(wide_grid.corners)
+    assert level.pellets.remaining == left
+    assert level.remaining_time == level.time_limit
+
+
+def test_time_running_out_on_the_last_life_ends_the_level(
+    wide_grid: Grid,
+) -> None:
+    """Running out of time with one life left leaves no lives."""
+    level = make_level(wide_grid)
+    level.player.lives = 1
+    level.update(level.time_limit)
+    assert level.over
+
+
+def test_ghost_touch_keeps_the_clock(wide_grid: Grid) -> None:
+    """Losing a life to a ghost does not restart the time."""
+    level = make_level(wide_grid, ghosts=True)
+    level.ghosts[0].tile = level.player.tile
+    level.update(0.05)
+    assert level.player.lives == CONFIG.lives - 1
+    assert level.elapsed == 0.05

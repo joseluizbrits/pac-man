@@ -77,6 +77,7 @@ class Level:
             Pellet.PACGUM: config.points_per_pacgum,
             Pellet.SUPER_PACGUM: config.points_per_super_pacgum,
         }
+        self.time_limit = config.level_max_time
         self.elapsed = 0.0
         self.edible_time = 0.0
         player.respawn(grid.spawn)
@@ -91,9 +92,10 @@ class Level:
         """Tell whether the player has no lives left."""
         return self.player.out_of_lives
 
-    def remaining_time(self, limit: float) -> float:
-        """Return the seconds left out of a limit, never below zero."""
-        return max(0.0, limit - self.elapsed)
+    @property
+    def remaining_time(self) -> float:
+        """Return the seconds left of the time limit, never below zero."""
+        return max(0.0, self.time_limit - self.elapsed)
 
     def steer(self, direction: Direction) -> None:
         """Pass a requested direction to the player."""
@@ -102,6 +104,10 @@ class Level:
     def update(self, dt: float) -> list[Pellet]:
         """Advance the level and return the pellets eaten meanwhile."""
         self.elapsed += dt
+        if self.remaining_time == 0:
+            self.lose_life()
+            self.elapsed = 0.0
+            return []
         self._tick_edible(dt)
         eaten = self._move_player(dt)
         for ghost in self.ghosts:
