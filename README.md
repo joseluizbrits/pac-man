@@ -42,6 +42,7 @@ and Exit.
 | Highscores, Instructions | Enter or Esc | Back to the main menu |
 | Game | Arrow keys, W A S D, or Z Q S D | Move up, left, down, right |
 | Game | Esc or P | Pause |
+| Game | C, then 1 to 5 | Cheat mode (see below) |
 | Pause menu | Esc or P | Resume |
 | Name entry | Letters, digits, Space, Backspace | Type the name |
 | Name entry | Enter / Esc | Save the score / skip it |
@@ -125,6 +126,25 @@ Only a file that cannot be used at all stops the game, with an `Error: ...`
 line and exit code 1: a file that cannot be read, that is not valid JSON
 (the message gives the line and column), whose top level is not an object, or
 that has an unclosed `/*` comment.
+
+## Cheat mode
+
+For peer review. During a game, press `C` to turn cheat mode on; the top strip
+then shows `CHEATS` and the active effects. The number keys only work while it
+is on, and pressing `C` again turns it off together with every effect.
+
+| Key | Cheat |
+|---|---|
+| 1 | Invincibility: ghost touches and the end of the level time take no life (an edible ghost is still eaten) |
+| 2 | Ghost freeze: ghosts stand still, and eaten ones do not come back meanwhile; a touch still counts |
+| 3 | Speed: the player moves at twice the normal speed |
+| 4 | Extra life, up to 9 |
+| 5 | Skip level: clears it at once, with no points for the pellets left |
+
+Effects stay on in the following levels until switched off, and a new game
+starts with cheats off. A score made with cheats enters the highscore table
+like any other, so the end of the game and the name entry can be tested by
+skipping the levels. The keys are also listed on the Instructions screen.
 
 ## Highscore
 
@@ -252,6 +272,11 @@ for the current screen, so the loop knows nothing about menus. `Session`
 holds what the screens share: the configuration, the random generator for
 the seeds and the highscore table with its file. `Menu` is the list of
 options used by the main menu and the pause menu.
+
+`Cheats` (`pacman/cheats.py`) only holds the cheat mode state. `Game` owns it,
+runs the actions (extra life, skip level, speed) and hands it to each `Level`,
+which reads the invincibility and the freeze where touches, the time limit
+and the ghosts' movement are decided.
 
 `PlayScreen` turns real time into the fixed steps of its `Game`. The pause
 menu is a separate screen that keeps the paused game, so time spent paused
