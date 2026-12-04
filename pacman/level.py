@@ -4,8 +4,20 @@ import random
 from enum import Enum
 
 from pacman.config import GameConfig
+from pacman.ghost import (
+    Ambusher,
+    Ghost,
+    GhostMode,
+    Hunter,
+    Personality,
+    Shy,
+    Wanderer,
+)
 from pacman.maze import Grid, Position
 from pacman.player import Direction, Player
+
+
+EDIBLE_TIME = 7.0
 
 
 class Pellet(Enum):
@@ -46,26 +58,38 @@ class Pellets:
 
 
 class Level:
-    """One level: the maze, its pellets and the player moving through it."""
+    """One level: the maze, its pellets, the player and the ghosts."""
 
     def __init__(
         self, grid: Grid, player: Player, config: GameConfig, seed: int
     ) -> None:
-        """Place the player at the spawn and scatter the pellets."""
+        """Place the player at the spawn, the ghosts in the corners."""
         self.grid = grid
         self.player = player
         self.pellets = Pellets(grid, config.pacgum, seed)
+        personalities: list[Personality] = [
+            Hunter(), Ambusher(), Wanderer(), Shy()]
+        self.ghosts = [Ghost(corner, personality) for corner, personality
+                       in zip(grid.corners, personalities)]
+        self._ghost_points = config.points_per_ghost
+        self._rng = random.Random(f"ghosts:{seed}")
         self._points = {
             Pellet.PACGUM: config.points_per_pacgum,
             Pellet.SUPER_PACGUM: config.points_per_super_pacgum,
         }
         self.elapsed = 0.0
+        self.edible_time = 0.0
         player.respawn(grid.spawn)
 
     @property
     def cleared(self) -> bool:
         """Tell whether every pellet has been eaten."""
         return self.pellets.remaining == 0
+
+    @property
+    def over(self) -> bool:
+        """Tell whether the player has no lives left."""
+        return self.player.out_of_lives
 
     def remaining_time(self, limit: float) -> float:
         """Return the seconds left out of a limit, never below zero."""
@@ -76,32 +100,76 @@ class Level:
         self.player.steer(direction)
 
     def update(self, dt: float) -> list[Pellet]:
-        """Move the player and return the pellets eaten meanwhile."""
+        """Advance the level and return the pellets eaten meanwhile."""
         self.elapsed += dt
-        eaten: list[Pellet] = []
-        for tile in self.player.update(dt, self.grid):
-            pellet = self.pellets.eat(tile)
-            if pellet is not None:
-                self.player.score += self._points[pellet]
-                eaten.append(pellet)
+        self._tick_edible(dt)
+        eaten = self._move_player(dt)
+        for ghost in self.ghosts:
+            ghost.update(dt, self.grid, self.player, self._rng)
+        self._resolve_touches()
         return eaten
 
     def lose_life(self) -> None:
-        """Take a life from the player and send it back to the spawn."""
+        """Take a life, then send the player and the ghosts back."""
         self.player.lose_life(self.grid.spawn)
+        for ghost in self.ghosts:
+            ghost.reset()
+        self.edible_time = 0.0
+
+    def _move_player(self, dt: float) -> list[Pellet]:
+        """Move the player, eating pellets; a super-pacgum frightens."""
+        eaten: list[Pellet] = []
+        for tile in self.player.update(dt, self.grid):
+            pellet = self.pellets.eat(tile)
+            if pellet is None:
+                continue
+            self.player.score += self._points[pellet]
+            eaten.append(pellet)
+            if pellet is Pellet.SUPER_PACGUM:
+                self.edible_time = EDIBLE_TIME
+                for ghost in self.ghosts:
+                    ghost.frighten()
+        return eaten
+
+    def _tick_edible(self, dt: float) -> None:
+        """Count the edible effect down and calm the ghosts at its end."""
+        if self.edible_time <= 0:
+            return
+        self.edible_time = max(0.0, self.edible_time - dt)
+        if self.edible_time == 0:
+            for ghost in self.ghosts:
+                ghost.calm()
+
+    def _resolve_touches(self) -> None:
+        """Eat edible ghosts the player touches; a chasing one kills."""
+        for ghost in self.ghosts:
+            if not ghost.touches(self.player.position):
+                continue
+            if ghost.mode is GhostMode.EDIBLE:
+                ghost.eat()
+                self.player.score += self._ghost_points
+            else:
+                self.lose_life()
+                return
 
     def __str__(self) -> str:
-        """Draw the level: # wall, . pacgum, o super-pacgum, P player."""
+        """Draw the level: # wall, . pacgum, o super-pacgum, P, G ghost."""
         player = self.player.tile
+        ghosts = {g.tile for g in self.ghosts if g.in_play}
         return "\n".join(
-            "".join(self._mark((x, y), player) for x in range(self.grid.width))
+            "".join(self._mark((x, y), player, ghosts)
+                    for x in range(self.grid.width))
             for y in range(self.grid.height)
         )
 
-    def _mark(self, tile: Position, player: Position) -> str:
+    def _mark(
+        self, tile: Position, player: Position, ghosts: set[Position]
+    ) -> str:
         """Return the character that draws one tile."""
         if tile == player:
             return "P"
+        if tile in ghosts:
+            return "G"
         if tile in self.pellets.super_pacgums:
             return "o"
         if tile in self.pellets.pacgums:

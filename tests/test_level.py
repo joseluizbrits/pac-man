@@ -4,7 +4,8 @@ import dataclasses
 import random
 
 from pacman.config import GameConfig, LevelConfig
-from pacman.level import Level, Pellet, Pellets
+from pacman.ghost import GhostMode
+from pacman.level import EDIBLE_TIME, Level, Pellet, Pellets
 from pacman.maze import Grid, generate_grid
 from pacman.player import PLAYER_SPEED, Direction, Player
 
@@ -22,10 +23,15 @@ CONFIG = GameConfig(
 )
 
 
-def make_level(grid: Grid, pacgum: int = 500) -> Level:
-    """Build a level with the test configuration and a pacgum limit."""
+def make_level(
+    grid: Grid, pacgum: int = 500, ghosts: bool = False
+) -> Level:
+    """Build a level with the test configuration, without ghosts by default."""
     config = dataclasses.replace(CONFIG, pacgum=pacgum)
-    return Level(grid, Player(config.lives, grid.spawn), config, 7)
+    level = Level(grid, Player(config.lives, grid.spawn), config, 7)
+    if not ghosts:
+        level.ghosts.clear()
+    return level
 
 
 def test_super_pacgums_fill_the_corners(wide_grid: Grid) -> None:
@@ -167,3 +173,100 @@ def test_remaining_time_stops_at_zero(wide_grid: Grid) -> None:
     level = make_level(wide_grid)
     level.update(100)
     assert level.remaining_time(90) == 0.0
+
+
+def test_each_corner_holds_a_chasing_ghost(wide_grid: Grid) -> None:
+    """A level starts with four ghosts, one per corner, none edible."""
+    level = make_level(wide_grid, ghosts=True)
+    assert {g.tile for g in level.ghosts} == set(wide_grid.corners)
+    assert len(level.ghosts) == 4
+    assert all(g.mode is GhostMode.CHASE for g in level.ghosts)
+
+
+def test_same_seed_gives_the_same_ghost_walk() -> None:
+    """Two levels with the same seed and keys end in the same state."""
+    grid = generate_grid(LevelConfig(21, 15), 42)
+    ends = []
+    for _ in range(2):
+        level = make_level(grid, ghosts=True)
+        level.steer(Direction.LEFT)
+        for _ in range(600):
+            level.update(1 / 120)
+        ends.append(([(g.tile, g.progress) for g in level.ghosts],
+                     level.player.lives, level.player.position))
+    assert ends[0] == ends[1]
+
+
+def test_str_marks_the_ghosts() -> None:
+    """The ASCII drawing shows four ghosts and the player."""
+    grid = generate_grid(LevelConfig(21, 15), 42)
+    text = str(make_level(grid, ghosts=True))
+    assert text.count("G") == 4 and text.count("P") == 1
+
+
+def eat_super_pacgum(level: Level) -> None:
+    """Put a super-pacgum next to the spawn and walk the player onto it."""
+    level.pellets.pacgums.clear()
+    level.pellets.super_pacgums = {(4, 1)}
+    level.steer(Direction.LEFT)
+    level.update(TILE)
+
+
+def test_super_pacgum_makes_every_ghost_edible(wide_grid: Grid) -> None:
+    """Eating a super-pacgum frightens all ghosts for the effect time."""
+    level = make_level(wide_grid, ghosts=True)
+    eat_super_pacgum(level)
+    assert all(g.mode is GhostMode.EDIBLE for g in level.ghosts)
+    assert level.edible_time == EDIBLE_TIME
+
+
+def test_edible_effect_ends(wide_grid: Grid) -> None:
+    """When the time runs out the ghosts chase again."""
+    level = make_level(wide_grid, ghosts=True)
+    eat_super_pacgum(level)
+    level.update(EDIBLE_TIME)
+    assert level.edible_time == 0
+    assert all(g.mode is GhostMode.CHASE for g in level.ghosts)
+
+
+def test_second_super_pacgum_restarts_the_effect(wide_grid: Grid) -> None:
+    """Eating another one while edible resets the timer."""
+    level = make_level(wide_grid, ghosts=True)
+    eat_super_pacgum(level)
+    level.edible_time = 3.0
+    level.pellets.super_pacgums.add((3, 1))
+    level.update(TILE)
+    assert level.edible_time == EDIBLE_TIME
+
+
+def test_eating_an_edible_ghost_scores(wide_grid: Grid) -> None:
+    """Touching an edible ghost gives points and removes it."""
+    level = make_level(wide_grid, ghosts=True)
+    ghost = level.ghosts[0]
+    ghost.frighten()
+    ghost.tile = level.player.tile
+    level.update(1 / 120)
+    assert level.player.score == 200
+    assert not ghost.in_play
+    assert level.player.lives == 3
+
+
+def test_touching_a_chasing_ghost_costs_a_life(wide_grid: Grid) -> None:
+    """The player loses a life; everyone goes back to their start."""
+    level = make_level(wide_grid, ghosts=True)
+    level.player.score = 120
+    level.ghosts[0].tile = level.player.tile
+    level.update(1 / 120)
+    assert (level.player.lives, level.player.score) == (2, 120)
+    assert level.player.position == (5.0, 1.0)
+    assert [g.tile for g in level.ghosts] == list(wide_grid.corners)
+    assert level.edible_time == 0 and not level.over
+
+
+def test_last_life_ends_the_level(wide_grid: Grid) -> None:
+    """A touch on the last life leaves the player without lives."""
+    level = make_level(wide_grid, ghosts=True)
+    level.player.lives = 1
+    level.ghosts[0].tile = level.player.tile
+    level.update(1 / 120)
+    assert level.over
