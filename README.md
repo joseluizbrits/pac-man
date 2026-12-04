@@ -39,7 +39,45 @@ AI usage: to be completed as the project progresses.
 
 ## Configuration
 
-To be documented with the configuration loading.
+The game reads a JSON file given as its only argument. The file is UTF-8 and
+may contain comments outside strings: lines or trailing text starting with `#`
+or `//`, and `/* ... */` blocks. `config.json` in the repository root is a
+commented example with every key at its default value.
+
+| Key | Type | Default | Limits |
+|---|---|---|---|
+| `highscore_filename` | non-empty string | `highscores.json` | |
+| `levels` | list of `{"width", "height"}` | 10 levels of 21 x 15 | see below |
+| `lives` | integer | 3 | 1 to 9 |
+| `pacgum` | integer | 500 | 1 to 10000 |
+| `points_per_pacgum` | integer | 10 | 0 to 100000 |
+| `points_per_super_pacgum` | integer | 50 | 0 to 100000 |
+| `points_per_ghost` | integer | 200 | 0 to 100000 |
+| `seed` | integer | 42 | 1 to 2147483647 |
+| `level_max_time` | integer, seconds | 90 | 10 to 3600 |
+
+- `pacgum` is the maximum number of pacgums placed in each level. A maze with
+  fewer corridor cells simply gets one in each of them. The default is high so
+  that pacgums fill most corridors, as the subject asks.
+- Each level has a `width` (14 to 40, default 21) and a `height` (10 to 30,
+  default 15), in maze cells. The minimum size, 14 x 10, is the smallest one
+  where the maze generator draws its "42" pattern.
+- At least 10 levels are always played. If `levels` has fewer, the given ones
+  are kept in order and the list is completed with 21 x 15 levels. With 10 or
+  more, the whole list is used.
+- `seed` is the seed of the first level. Zero is not allowed because the maze
+  generator treats it as "random".
+
+Invalid settings never stop the game. A missing key or a value of the wrong
+type (a string, a boolean or a decimal where an integer is expected) uses the
+default, a number outside its limits is moved to the nearest limit, and an
+unknown key is ignored. Each correction prints a `Warning: ...` line on
+stderr, for example `Warning: lives: 50 is above the maximum 9, using 9`.
+
+Only a file that cannot be used at all stops the game, with an `Error: ...`
+line and exit code 1: a file that cannot be read, that is not valid JSON
+(the message gives the line and column), whose top level is not an object, or
+that has an unclosed `/*` comment.
 
 ## Highscore
 

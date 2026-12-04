@@ -1,3 +1,30 @@
-# Pac-Man configuration. Lines starting with # are comments.
+# Pac-Man configuration.
+# Comments: lines starting with #, text after //, and /* ... */ blocks.
 {
+    // File where the top 10 highscores are saved.
+    "highscore_filename": "highscores.json",
+
+    /* One entry per level, in play order; width and height are in maze
+       cells (width 14-40, height 10-30). At least 10 levels are always
+       played: missing ones are added with the default 21x15 size. */
+    "levels": [
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15}
+    ],
+
+    "lives": 3,                      # 1-9
+    "pacgum": 500,                   # maximum pacgums per level, 1-10000
+    "points_per_pacgum": 10,         # 0-100000
+    "points_per_super_pacgum": 50,   # 0-100000
+    "points_per_ghost": 200,         # 0-100000
+    "seed": 42,                      # seed of the first level, 1-2147483647
+    "level_max_time": 90             # seconds per level, 10-3600
 }
