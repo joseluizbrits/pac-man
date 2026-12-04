@@ -46,8 +46,16 @@ life and sends you and the ghosts back to their start. Eating a super-pacgum
 makes every ghost edible for a few seconds: they turn blue, slow down, run
 away and blink before the effect ends. Touching an edible ghost gives
 `points_per_ghost` and sends it away; it comes back to its corner after a few
-seconds. Clear every pellet to finish the level; with no lives left the game
-stops with a GAME OVER message (menus and level changes come later).
+seconds.
+
+A game is one level for each entry of `levels` (at least 10). Clear every
+pellet to finish a level: LEVEL CLEAR shows for 2 seconds and the next level
+starts, with the same score and lives. Each level has `level_max_time`
+seconds; when they run out you lose a life, as if a ghost had touched you
+(you and the ghosts go back to the start, eaten pellets stay eaten) and the
+clock starts again. Losing to a ghost does not restart the clock. Clearing
+the last level shows YOU WIN; with no lives left the game stops with a GAME
+OVER message (menus and the name entry come later).
 
 ## Resources
 
@@ -86,7 +94,8 @@ commented example with every key at its default value.
   are kept in order and the list is completed with 21 x 15 levels. With 10 or
   more, the whole list is used.
 - `seed` is the seed of the first level. Zero is not allowed because the maze
-  generator treats it as "random".
+  generator treats it as "random". The mazes of the following levels use
+  random seeds drawn when the game starts, so they change on every game.
 
 Invalid settings never stop the game. A missing key or a value of the wrong
 type (a string, a boolean or a decimal where an integer is expected) uses the
@@ -172,6 +181,16 @@ Edible ghosts take the exit that gets them farthest from the player. `Level`
 owns the four ghosts, the 7 second edible timer (restarted by each
 super-pacgum) and the touches: a touch is a distance below half a tile, checked
 every fixed step, so ghosts and player cannot cross unnoticed.
+
+### Game
+
+`Game` (`pacman/game.py`) plays the levels in order with one `Player`, so score
+and lives carry over. It has a phase: playing, cleared (a 2 second wait that
+ignores the keys), won or lost. Each level's maze is generated when the level
+starts, with the configured seed for level 1 and a seed from the game's own
+`random.Random` for the others (never 0, which means "random" to the
+generator). The time limit lives in `Level`: when it runs out the level calls
+the same `lose_life` as a ghost touch and restarts its clock.
 
 ### Graphics
 
