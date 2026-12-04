@@ -119,15 +119,18 @@ def run_script(config: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_script_warns_about_a_clamped_value(tmp_path: Path) -> None:
+def test_clamped_value_is_warned_and_the_game_starts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """An out-of-range value is corrected with a warning and exit code 0."""
     config = tmp_path / "config.json"
     config.write_text('# comment\n{"lives": 50}')
-    result = run_script(config)
-    assert result.returncode == 0
-    expected = "Warning: lives: 50 is above the maximum 9, using 9"
-    assert expected in result.stderr
-    assert "Traceback" not in result.stderr
+    monkeypatch.setattr(app, "_play", lambda *_: None)
+    assert cli.main([str(config)]) == 0
+    expected = "lives: 50 is above the maximum 9, using 9"
+    assert expected in [r.getMessage() for r in caplog.records]
 
 
 def test_script_reports_invalid_json_without_traceback(tmp_path: Path) -> None:
@@ -141,22 +144,17 @@ def test_script_reports_invalid_json_without_traceback(tmp_path: Path) -> None:
     assert "Traceback" not in result.stderr
 
 
-def test_script_prints_the_first_level(tmp_path: Path) -> None:
-    """The default configuration prints a 31-line maze and no stderr."""
-    config = tmp_path / "config.json"
-    config.write_text(
-        '{"highscore_filename": "h.json", "lives": 3, "pacgum": 500,'
-        ' "points_per_pacgum": 10, "points_per_super_pacgum": 50,'
-        ' "points_per_ghost": 200, "seed": 42, "level_max_time": 90,'
-        ' "levels": [' + ",".join(['{"width": 21, "height": 15}'] * 10) + "]}"
-    )
-    result = run_script(config)
-    assert result.returncode == 0
-    assert result.stderr == ""
-    maze_lines = result.stdout.splitlines()[1:]
-    assert len(maze_lines) == 31
-    text = "".join(maze_lines)
-    assert text.count("P") == 1 and text.count("o") == 4
+def test_window_failure_is_one_error_line(
+    config: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """No usable display gives one Error line, code 1 and no traceback."""
+    monkeypatch.setenv("SDL_VIDEODRIVER", "no-such-driver")
+    assert cli.main([str(config)]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("Error: ") and len(err.splitlines()) == 1
+    assert "Traceback" not in err
 
 
 def test_maze_failure_is_one_error_line(
