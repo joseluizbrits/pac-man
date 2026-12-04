@@ -31,10 +31,21 @@ python3 pac-man.py config.json
 
 ### Controls
 
-| Key | Action |
-|---|---|
-| Arrow keys, W A S D, or Z Q S D | Move up, left, down, right |
-| Esc, or closing the window | Quit |
+The game opens on the main menu: Start Game, View Highscores, Instructions
+and Exit.
+
+| Where | Key | Action |
+|---|---|---|
+| Menus | Up, Down (arrows, W/S, Z/S) | Change the active option |
+| Menus | Enter | Choose the active option |
+| Main menu | Esc | Quit |
+| Highscores, Instructions | Enter or Esc | Back to the main menu |
+| Game | Arrow keys, W A S D, or Z Q S D | Move up, left, down, right |
+| Game | Esc or P | Pause |
+| Pause menu | Esc or P | Resume |
+| Name entry | Letters, digits, Space, Backspace | Type the name |
+| Name entry | Enter / Esc | Save the score / skip it |
+| Anywhere | Closing the window | Quit |
 
 A direction pressed while a wall is in the way is remembered and taken at the
 next opening; pressing the opposite direction turns around at once.
@@ -55,7 +66,14 @@ seconds; when they run out you lose a life, as if a ghost had touched you
 (you and the ghosts go back to the start, eaten pellets stay eaten) and the
 clock starts again. Losing to a ghost does not restart the clock. Clearing
 the last level shows YOU WIN; with no lives left the game stops with a GAME
-OVER message (menus and the name entry come later).
+OVER message.
+
+The pause menu stops everything, including the level clock, and offers
+Resume and Main Menu; going back to the menu drops the game without saving
+its score. Two seconds after the game ends, the end screen shows the final
+score. If it makes the top 10, it asks for a name (Enter saves it, Esc skips
+it); otherwise it says the score did not make the top 10. Either way you go
+back to the main menu: menu, game, win or lose, name, menu.
 
 ## Resources
 
@@ -130,6 +148,10 @@ on the folder the game was started from; an absolute path is used as given.
 - A name has 1 to 10 characters: ASCII letters, digits and spaces. Spaces at
   the ends are removed, and a name of only spaces is refused.
 - A score is a non-negative integer.
+- The table is read once, when the program opens, and written right after a
+  name is confirmed on the end screen. A name is only asked for when the
+  score makes the table. The keyboard types letters in upper case, digits and
+  spaces.
 - Reading never stops the game. A missing file is an empty table. A file that
   cannot be read, is not valid JSON or has the wrong shape also gives an empty
   table, with a warning. A bad entry (invalid name or score) is dropped with a
@@ -138,9 +160,7 @@ on the folder the game was started from; an absolute path is used as given.
   `os.replace`, so an error halfway leaves the previous file intact. A save
   that fails (for example, a folder that does not exist) only logs a warning.
 
-The table lives in `pacman/highscore.py` (`HighscoreTable`). It is not yet
-connected to the game: loading it at start, asking for a name and showing it in
-the menu come with the menus.
+The table lives in `pacman/highscore.py` (`HighscoreTable`).
 
 ## Maze Generation
 
@@ -221,6 +241,22 @@ starts, with the configured seed for level 1 and a seed from the game's own
 `random.Random` for the others (never 0, which means "random" to the
 generator). The time limit lives in `Level`: when it runs out the level calls
 the same `lose_life` as a ghost touch and restarts its clock.
+
+### Screens
+
+`pacman/screens.py` holds every screen: `MainMenu`, `HighscoresScreen`,
+`InstructionsScreen`, `PlayScreen`, `PauseScreen` and `EndScreen`. Each one
+handles a key, lets time pass and draws itself, and returns the screen that
+comes next (`None` quits). `App` (`pacman/app.py`) only runs the frame loop
+for the current screen, so the loop knows nothing about menus. `Session`
+holds what the screens share: the configuration, the random generator for
+the seeds and the highscore table with its file. `Menu` is the list of
+options used by the main menu and the pause menu.
+
+`PlayScreen` turns real time into the fixed steps of its `Game`. The pause
+menu is a separate screen that keeps the paused game, so time spent paused
+never reaches the game's clock. The graphics layer cannot measure text, so
+menu text is written from a fixed column instead of centered.
 
 ### Graphics
 
