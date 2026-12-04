@@ -17,6 +17,8 @@ _WALL: Color = (33, 33, 222)
 _PELLET: Color = (255, 184, 174)
 _PLAYER: Color = (255, 221, 0)
 _TEXT: Color = (255, 255, 255)
+_CHEAT: Color = (255, 60, 60)
+_CHEAT_LEFT = 600
 _GHOSTS: tuple[Color, ...] = (
     (230, 30, 30), (40, 200, 80), (255, 150, 30), (170, 70, 220),
 )
@@ -166,6 +168,11 @@ class Hud:
         text = (f"SCORE {score:06d}   LIVES {lives}   LEVEL {number}"
                 f"   TIME {format_time(seconds)}")
         self._window.put_text(text, 16, 14, _TEXT)
+
+    def draw_cheats(self, labels: list[str]) -> None:
+        """Write CHEATS and the active effects on the right of the strip."""
+        text = " ".join(["CHEATS", *labels])
+        self._window.put_text(text, _CHEAT_LEFT, 14, _CHEAT)
 
     def draw_cleared(self) -> None:
         """Write the level cleared message over the middle of the maze."""

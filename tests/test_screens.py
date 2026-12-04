@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from pacman import screens
+from pacman.cheats import Cheats
 from pacman.config import GameConfig, LevelConfig
 from pacman.game import CLEAR_DELAY, Game, Phase
 from pacman.gfx import Color, Window
@@ -74,7 +75,7 @@ def make_play(session: Session, grid: Grid,
               ghosts: bool = False) -> PlayScreen:
     """Build a game screen whose first level is played on a test grid."""
     game = Game(CONFIG, random.Random(0))
-    game.level = Level(grid, game.player, CONFIG, 7)
+    game.level = Level(grid, game.player, CONFIG, 7, Cheats())
     if not ghosts:
         game.level.ghosts.clear()
     return PlayScreen(session, game)
@@ -417,6 +418,68 @@ def test_renderer_is_rebuilt_for_a_new_level(
     play.draw(window)
     assert len(seen) == 2
     assert seen[0] is wide_grid and seen[1] is not wide_grid
+
+
+# Cheats
+
+
+def test_cheat_key_turns_cheat_mode_on(
+    session: Session, wide_grid: Grid
+) -> None:
+    """Cheat key: C turns cheat mode on and, pressed again, off."""
+    play = make_play(session, wide_grid)
+    play.press("c")
+    assert play.game.cheats.enabled
+    play.press("c")
+    assert not play.game.cheats.enabled
+
+
+@pytest.mark.parametrize("key", ["1", "2", "3", "4", "5"])
+def test_cheat_keys_need_cheat_mode(
+    session: Session, wide_grid: Grid, key: str
+) -> None:
+    """Cheat mode off: the number keys change nothing."""
+    play = make_play(session, wide_grid)
+    play.press(key)
+    assert play.game.cheats.labels() == []
+    assert play.game.player.lives == CONFIG.lives
+    assert play.game.phase is Phase.PLAYING
+
+
+def test_cheat_keys_act_with_cheat_mode_on(
+    session: Session, wide_grid: Grid
+) -> None:
+    """Each number key runs its cheat once cheat mode is on."""
+    play = make_play(session, wide_grid)
+    for key in ("c", "1", "2", "3", "4"):
+        play.press(key)
+    assert play.game.cheats.labels() == ["INVINCIBLE", "FROZEN", "FAST"]
+    assert play.game.player.lives == CONFIG.lives + 1
+    play.press("5")
+    assert play.game.phase is Phase.CLEARED
+
+
+def test_cheat_indicator_shows_only_with_cheat_mode(
+    session: Session, wide_grid: Grid, window: TextWindow
+) -> None:
+    """Indicator: CHEATS and the effects with cheat mode on, else nothing."""
+    play = make_play(session, wide_grid)
+    assert "CHEATS" not in drawn(play, window)
+    play.press("c")
+    play.press("1")
+    assert "CHEATS INVINCIBLE" in drawn(play, window)
+    play.press("c")
+    assert "CHEATS" not in drawn(play, window)
+
+
+def test_instructions_list_the_cheat_keys(
+    session: Session, window: TextWindow
+) -> None:
+    """Instructions: the C key and the five cheats are listed."""
+    text = drawn(InstructionsScreen(session), window)
+    assert "CHEATS: C" in text
+    assert all(word in text for word in
+               ("INVINCIBLE", "FREEZE", "SPEED", "EXTRA LIFE", "SKIP LEVEL"))
 
 
 # Pause

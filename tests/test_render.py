@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from pacman.cheats import Cheats
 from pacman.config import GameConfig, LevelConfig
 from pacman.gfx import Window
 from pacman.level import Level
@@ -58,7 +59,7 @@ def centre(layout: Layout, x: float, y: float) -> tuple[int, int]:
 def make_level(grid: Grid, ghosts: bool = False) -> Level:
     """Build a level on a grid, without ghosts unless asked."""
     config = dataclasses.replace(CONFIG)
-    level = Level(grid, Player(config.lives, grid.spawn), config, 7)
+    level = Level(grid, Player(config.lives, grid.spawn), config, 7, Cheats())
     if not ghosts:
         level.ghosts.clear()
     return level
@@ -268,3 +269,13 @@ def test_victory_message_covers_the_middle(window: Window) -> None:
     assert any(pixel(window, x, y) != BLACK
                for x in range(400, 620) for y in range(middle_y - 10,
                                                        middle_y + 10))
+
+
+def test_cheat_indicator_is_on_the_right_of_the_strip(window: Window) -> None:
+    """The cheat label lights pixels right of the normal HUD text."""
+    window.clear()
+    Hud(window).draw_cheats(["INVINCIBLE", "FAST"])
+    assert any(pixel(window, x, y)[0] > 200 and pixel(window, x, y)[1] < 100
+               for x in range(600, 900) for y in range(HUD_HEIGHT))
+    assert not any(pixel(window, x, y) != BLACK
+                   for x in range(0, 590) for y in range(HUD_HEIGHT))

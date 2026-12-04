@@ -37,6 +37,8 @@ INSTRUCTION_LINES = (
     "MOVE: ARROWS, W A S D OR Z Q S D",
     "PAUSE: ESC OR P",
     "MENUS: UP, DOWN AND ENTER",
+    "CHEATS: C TURNS THEM ON, THEN 1 INVINCIBLE, 2 FREEZE GHOSTS,",
+    "3 DOUBLE SPEED, 4 EXTRA LIFE, 5 SKIP LEVEL",
     "",
     "EAT EVERY PELLET TO CLEAR A LEVEL.",
     "A SUPER-PACGUM MAKES THE GHOSTS EDIBLE FOR A WHILE.",
@@ -222,7 +224,7 @@ class InstructionsScreen:
         _write(window, "INSTRUCTIONS", 0, _YELLOW, _WIDE_INDENT)
         for row, line in enumerate(INSTRUCTION_LINES, start=2):
             _write(window, line, row, _WHITE, _WIDE_INDENT)
-        _write(window, "ENTER OR ESC: BACK", 11, _GREY, _WIDE_INDENT)
+        _write(window, "ENTER OR ESC: BACK", 13, _GREY, _WIDE_INDENT)
 
 
 class PlayScreen:
@@ -243,10 +245,25 @@ class PlayScreen:
             return self
         if key in PAUSE_KEYS:
             return PauseScreen(self._session, self)
+        self._cheat(key)
         direction = KEY_DIRECTIONS.get(key)
         if direction is not None:
             self.game.steer(direction)
         return self
+
+    def _cheat(self, key: str) -> None:
+        """Turn cheat mode on or off with C; 1 to 5 act only while on."""
+        game = self.game
+        if key == "c":
+            game.toggle_cheats()
+            return
+        actions = {
+            "1": game.toggle_invincible, "2": game.toggle_frozen,
+            "3": game.toggle_fast, "4": game.add_life,
+            "5": game.skip_level,
+        }
+        if key in actions and game.cheats.enabled:
+            actions[key]()
 
     def update(self, elapsed: float) -> Screen:
         """Advance the game in fixed steps; show the end screen after it."""
@@ -272,6 +289,8 @@ class PlayScreen:
         hud = Hud(window)
         hud.draw(self.game.player.score, self.game.player.lives,
                  self.game.number, level.remaining_time)
+        if self.game.cheats.enabled:
+            hud.draw_cheats(self.game.cheats.labels())
         _draw_message(hud, self.game.phase)
 
 
