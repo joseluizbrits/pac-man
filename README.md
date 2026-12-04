@@ -39,6 +39,16 @@ python3 pac-man.py config.json
 A direction pressed while a wall is in the way is remembered and taken at the
 next opening; pressing the opposite direction turns around at once.
 
+### Rules
+
+Four ghosts start in the four corners and chase you. Touching one costs a
+life and sends you and the ghosts back to their start. Eating a super-pacgum
+makes every ghost edible for a few seconds: they turn blue, slow down, run
+away and blink before the effect ends. Touching an edible ghost gives
+`points_per_ghost` and sends it away; it comes back to its corner after a few
+seconds. Clear every pellet to finish the level; with no lives left the game
+stops with a GAME OVER message (menus and level changes come later).
+
 ## Resources
 
 - [Pac-Man](https://en.wikipedia.org/wiki/Pac-Man) on Wikipedia.
@@ -142,6 +152,27 @@ The game state lives in plain classes with no graphics code:
 - **Lives.** The player starts with `lives` lives. Losing one sends it back to
   the spawn, keeping the score and the remaining pellets.
 
+### Ghosts
+
+`Ghost` (`pacman/ghost.py`) walks the corridors on its own at 6 tiles per
+second (4 when edible) and never turns back, except in a dead end or when it
+becomes edible. At each tile center it picks an exit from a breadth-first
+search over the maze (`Grid.distances`), so chasing follows the real shortest
+path. Each ghost has a `Personality` (a `Protocol`, so each one is a small
+class that only says which tile to head for):
+
+| Ghost | Heads for |
+|---|---|
+| Hunter (red) | the player's tile |
+| Ambusher (green) | the tile 4 ahead of the player, short of a wall |
+| Wanderer (orange) | nothing: a random exit, from the level's own random generator |
+| Shy (purple) | the player when more than 8 tiles away, its corner otherwise |
+
+Edible ghosts take the exit that gets them farthest from the player. `Level`
+owns the four ghosts, the 7 second edible timer (restarted by each
+super-pacgum) and the touches: a touch is a distance below half a tile, checked
+every fixed step, so ghosts and player cannot cross unnoticed.
+
 ### Graphics
 
 All drawing goes through `pacman/gfx.py`, the only module that imports
@@ -158,7 +189,7 @@ MLX equivalent, so the layer exposes only these operations:
 | `Window.poll()`, `Window.closed` | `mlx_key_hook`, `mlx_hook` on window close |
 | `Window.present()` | end of the frame |
 
-Walls, pellets and the player are built once per level as images by writing
+Walls, pellets, the player and the ghosts are built once per level as images by writing
 pixels (`pacman/render.py`), then placed on the window each frame. pygame's
 `draw`, `sprite`, `mixer` and `time` modules are not used.
 
