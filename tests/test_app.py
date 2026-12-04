@@ -36,10 +36,13 @@ def window() -> Iterator[Window]:
         yield opened
 
 
-def make_level(grid: Grid) -> Level:
-    """Build a level on a grid with the test configuration."""
+def make_level(grid: Grid, ghosts: bool = False) -> Level:
+    """Build a level on a grid, without ghosts unless asked."""
     config = dataclasses.replace(CONFIG)
-    return Level(grid, Player(config.lives, grid.spawn), config, 7)
+    level = Level(grid, Player(config.lives, grid.spawn), config, 7)
+    if not ghosts:
+        level.ghosts.clear()
+    return level
 
 
 def press(key: int) -> None:
@@ -174,3 +177,31 @@ def test_play_draws_a_frame_before_stopping(
     assert any(window._screen.get_at((x, 20)).r > 0 for x in range(16, 400))
     middle = window._screen.get_at((WINDOW_WIDTH // 2, 300))
     assert (middle.r, middle.g, middle.b) != (0, 0, 0)
+
+
+def test_last_life_stops_everything(wide_grid: Grid) -> None:
+    """Once the last life is lost, steps no longer change the level."""
+    level = make_level(wide_grid, ghosts=True)
+    level.player.lives = 1
+    level.ghosts[0].tile = level.player.tile
+    app._step_level(level, 10)
+    assert level.over
+    frozen = (level.elapsed, level.player.position,
+              [g.position for g in level.ghosts])
+    app._step_level(level, 200)
+    assert (level.elapsed, level.player.position,
+            [g.position for g in level.ghosts]) == frozen
+
+
+def test_play_shows_the_game_over_message(
+    window: Window, wide_grid: Grid, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A level without lives is drawn with the game over message."""
+    level = make_level(wide_grid)
+    level.player.lives = 0
+    monkeypatch.setattr(time, "sleep", lambda _: press(pygame.K_ESCAPE))
+    app._play(window, level, 90)
+    assert window._screen is not None
+    row = WINDOW_HEIGHT // 2
+    assert any(window._screen.get_at((x, row)).r > 200
+               for x in range(400, 620))

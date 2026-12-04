@@ -70,6 +70,8 @@ def _play(window: Window, level: Level, time_limit: float) -> None:
                  level.remaining_time(time_limit))
         if level.cleared:
             hud.draw_cleared()
+        elif level.over:
+            hud.draw_game_over()
         window.present()
         time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
 
@@ -85,8 +87,8 @@ def _quit_requested(window: Window, level: Level) -> bool:
 
 
 def _step_level(level: Level, steps: int) -> None:
-    """Advance the level by fixed steps, stopping once it is cleared."""
+    """Advance the level by fixed steps, until it is cleared or lost."""
     for _ in range(steps):
-        if level.cleared:
+        if level.cleared or level.over:
             return
         level.update(STEP)
