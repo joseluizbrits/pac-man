@@ -127,7 +127,7 @@ def test_clamped_value_is_warned_and_the_game_starts(
     """An out-of-range value is corrected with a warning and exit code 0."""
     config = tmp_path / "config.json"
     config.write_text('# comment\n{"lives": 50}')
-    monkeypatch.setattr(app, "_play", lambda *_: None)
+    monkeypatch.setattr(app.App, "run", lambda _: None)
     assert cli.main([str(config)]) == 0
     expected = "lives: 50 is above the maximum 9, using 9"
     assert expected in [r.getMessage() for r in caplog.records]
@@ -162,13 +162,15 @@ def test_maze_failure_is_one_error_line(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A generator failure gives one Error line naming size and seed."""
+    """A generator failure on Start Game gives one Error line."""
 
     def broken(*_: object, **__: object) -> None:
         """Fail like the package does on a bad size."""
         raise IndexError("list assignment index out of range")
 
     monkeypatch.setattr("pacman.maze.MazeGenerator", broken)
+    monkeypatch.setattr(app.App, "run",
+                        lambda self: self.screen.press("return"))
     assert cli.main([str(config)]) == 1
     err = capsys.readouterr().err.splitlines()
     error_lines = [line for line in err if line.startswith("Error:")]
