@@ -47,6 +47,7 @@ class Player:
         self.speed = PLAYER_SPEED
         self.tile = tile
         self.direction: Direction | None = None
+        self.facing = Direction.RIGHT
         self.queued: Direction | None = None
         self.progress = 0.0
 
@@ -68,7 +69,7 @@ class Player:
         if (self.direction is not None and self.progress > 0
                 and direction is self.direction.opposite):
             self.tile = _neighbor(self.tile, self.direction)
-            self.direction = direction
+            self.direction = self.facing = direction
             self.progress = 1 - self.progress
             self.queued = None
         else:
@@ -97,7 +98,8 @@ class Player:
         """At a tile center, take the queued turn or stop at a wall."""
         queued = self.queued
         if queued is not None and self._is_open(queued, grid):
-            self.direction, self.queued = queued, None
+            self.direction = self.facing = queued
+            self.queued = None
         if self.direction is not None and not self._is_open(
                 self.direction, grid):
             self.direction = None

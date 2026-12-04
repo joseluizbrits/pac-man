@@ -59,6 +59,7 @@ class Level:
             Pellet.PACGUM: config.points_per_pacgum,
             Pellet.SUPER_PACGUM: config.points_per_super_pacgum,
         }
+        self.elapsed = 0.0
         player.respawn(grid.spawn)
 
     @property
@@ -66,12 +67,17 @@ class Level:
         """Tell whether every pellet has been eaten."""
         return self.pellets.remaining == 0
 
+    def remaining_time(self, limit: float) -> float:
+        """Return the seconds left out of a limit, never below zero."""
+        return max(0.0, limit - self.elapsed)
+
     def steer(self, direction: Direction) -> None:
         """Pass a requested direction to the player."""
         self.player.steer(direction)
 
     def update(self, dt: float) -> list[Pellet]:
         """Move the player and return the pellets eaten meanwhile."""
+        self.elapsed += dt
         eaten: list[Pellet] = []
         for tile in self.player.update(dt, self.grid):
             pellet = self.pellets.eat(tile)

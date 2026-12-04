@@ -151,3 +151,19 @@ def test_level_steers_its_player(wide_grid: Grid) -> None:
     level.steer(Direction.RIGHT)
     level.update(TILE)
     assert level.player.tile == (6, 1)
+
+
+def test_elapsed_time_counts_updates(wide_grid: Grid) -> None:
+    """The level adds up the time it is updated for."""
+    level = make_level(wide_grid)
+    level.update(0.5)
+    level.update(0.25)
+    assert level.elapsed == 0.75
+    assert level.remaining_time(90) == 89.25
+
+
+def test_remaining_time_stops_at_zero(wide_grid: Grid) -> None:
+    """Time left never goes negative."""
+    level = make_level(wide_grid)
+    level.update(100)
+    assert level.remaining_time(90) == 0.0

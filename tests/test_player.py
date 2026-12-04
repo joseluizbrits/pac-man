@@ -117,3 +117,20 @@ def test_opposite_directions() -> None:
     """Each direction has its opposite."""
     assert Direction.UP.opposite is Direction.DOWN
     assert Direction.LEFT.opposite is Direction.RIGHT
+
+
+def test_facing_follows_the_last_direction_walked(wide_grid: Grid) -> None:
+    """Facing starts right, follows turns and survives stopping."""
+    player = Player(3, (3, 1))
+    assert Player(3, (3, 1)).facing is Direction.RIGHT
+    player.steer(Direction.LEFT)
+    player.update(TILE, wide_grid)
+    assert player.facing is Direction.LEFT
+    player.steer(Direction.RIGHT)
+    player.update(TILE / 2, wide_grid)
+    player.steer(Direction.LEFT)
+    assert player.facing is Direction.LEFT
+    player.update(TILE * 20, wide_grid)
+    assert player.direction is None and player.facing is Direction.LEFT
+    player.respawn((5, 1))
+    assert player.facing is Direction.LEFT
