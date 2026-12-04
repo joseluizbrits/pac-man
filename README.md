@@ -110,7 +110,37 @@ that has an unclosed `/*` comment.
 
 ## Highscore
 
-To be documented with the highscore system.
+The best 10 scores are kept in a JSON file named by `highscore_filename`. A
+relative name is placed next to the configuration file, so it does not depend
+on the folder the game was started from; an absolute path is used as given.
+
+```json
+{
+  "highscores": [
+    {"name": "Ana", "score": 4200},
+    {"name": "Bob 7", "score": 1300}
+  ]
+}
+```
+
+- The table is sorted by score, highest first. Equal scores keep their order
+  of arrival, so the older one stays above.
+- A score enters if the table has fewer than 10 entries or if it beats the
+  lowest one; a tie with the last place does not enter.
+- A name has 1 to 10 characters: ASCII letters, digits and spaces. Spaces at
+  the ends are removed, and a name of only spaces is refused.
+- A score is a non-negative integer.
+- Reading never stops the game. A missing file is an empty table. A file that
+  cannot be read, is not valid JSON or has the wrong shape also gives an empty
+  table, with a warning. A bad entry (invalid name or score) is dropped with a
+  warning that gives its position, and the others are kept.
+- Saving writes a temporary file in the same folder and swaps it in with
+  `os.replace`, so an error halfway leaves the previous file intact. A save
+  that fails (for example, a folder that does not exist) only logs a warning.
+
+The table lives in `pacman/highscore.py` (`HighscoreTable`). It is not yet
+connected to the game: loading it at start, asking for a name and showing it in
+the menu come with the menus.
 
 ## Maze Generation
 
