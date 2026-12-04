@@ -13,6 +13,13 @@ def config_args(argv: list[str], executable: Path) -> list[str]:
 
     A double click passes no argument; any arguments are checked by the
     command line as usual.
+
+    Args:
+        argv: Command-line arguments, without the program name.
+        executable: Path of the running executable.
+
+    Returns:
+        The arguments to hand to the command line.
     """
     if argv:
         return argv
@@ -20,7 +27,11 @@ def config_args(argv: list[str], executable: Path) -> list[str]:
 
 
 def main() -> int:
-    """Run the game with the chosen configuration and return the exit code."""
+    """Run the game with the chosen configuration and return the exit code.
+
+    Returns:
+        The exit code of the command line.
+    """
     # In a one-file build sys.executable is the executable itself, not the
     # temporary folder it unpacks to, so its folder holds the shipped config.
     return cli.main(config_args(sys.argv[1:], Path(sys.executable)))

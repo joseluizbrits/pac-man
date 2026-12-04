@@ -18,7 +18,12 @@ class Cheats:
             self.invincible = self.frozen = self.fast = False
 
     def labels(self) -> list[str]:
-        """Return the short names of the active effects."""
+        """Return the short names of the active effects.
+
+        Returns:
+            The names of the effects that are on (INVINCIBLE, FROZEN, FAST), in
+            that order.
+        """
         names = {"INVINCIBLE": self.invincible, "FROZEN": self.frozen,
                  "FAST": self.fast}
         return [name for name, active in names.items() if active]

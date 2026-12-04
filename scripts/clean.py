@@ -10,7 +10,14 @@ ROOT_ONLY = ("build", "dist")
 
 
 def find_junk(root: Path) -> list[Path]:
-    """List cache and egg-info directories under root, ignoring SKIPPED."""
+    """List cache and egg-info directories under root, ignoring SKIPPED.
+
+    Args:
+        root: Directory to search.
+
+    Returns:
+        The directories to delete, outermost only.
+    """
     found: list[Path] = []
     for current, dirs, _ in os.walk(root):
         dirs[:] = [d for d in dirs if d not in SKIPPED]
@@ -21,7 +28,11 @@ def find_junk(root: Path) -> list[Path]:
 
 
 def clean(root: Path) -> None:
-    """Delete every cache and build artifact under root."""
+    """Delete every cache and build artifact under root.
+
+    Args:
+        root: Project directory.
+    """
     targets = find_junk(root) + [root / name for name in ROOT_ONLY]
     for target in targets:
         shutil.rmtree(target, ignore_errors=True)

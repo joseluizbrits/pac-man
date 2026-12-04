@@ -18,7 +18,14 @@ class ConfigError(Exception):
 
 
 class _IntRule(NamedTuple):
-    """Name, default and inclusive limits of an integer setting."""
+    """Name, default and inclusive limits of an integer setting.
+
+    Attributes:
+        key: Key of the setting in the configuration file.
+        default: Value used when the key is missing or not an integer.
+        low: Smallest value allowed.
+        high: Largest value allowed.
+    """
 
     key: str
     default: int
@@ -39,7 +46,12 @@ LEVEL_HEIGHT = _IntRule("height", 15, 10, 30)
 
 @dataclass(frozen=True)
 class LevelConfig:
-    """Size of one level's maze, in maze cells."""
+    """Size of one level's maze, in maze cells.
+
+    Attributes:
+        width: Number of maze cells across.
+        height: Number of maze cells down.
+    """
 
     width: int
     height: int
@@ -50,7 +62,19 @@ DEFAULT_LEVEL = LevelConfig(LEVEL_WIDTH.default, LEVEL_HEIGHT.default)
 
 @dataclass(frozen=True)
 class GameConfig:
-    """Validated game settings."""
+    """Validated game settings.
+
+    Attributes:
+        highscore_filename: File of the top 10, relative to the config file.
+        levels: Size of each level, in play order; at least MIN_LEVELS.
+        lives: Lives at the start of a game.
+        pacgum: Most pacgums placed in a level.
+        points_per_pacgum: Points for eating a pacgum.
+        points_per_super_pacgum: Points for eating a super-pacgum.
+        points_per_ghost: Points for eating an edible ghost.
+        seed: Seed of the first level's maze.
+        level_max_time: Seconds allowed for each level.
+    """
 
     highscore_filename: str
     levels: tuple[LevelConfig, ...]
@@ -64,7 +88,18 @@ class GameConfig:
 
 
 def load_config(path: Path) -> GameConfig:
-    """Load the configuration file, correcting invalid values with warnings."""
+    """Load the configuration file, correcting invalid values with warnings.
+
+    Args:
+        path: Configuration file to read.
+
+    Returns:
+        The settings, with defaults or clamped values where the file was
+        missing keys or held invalid ones.
+
+    Raises:
+        ConfigError: The file cannot be read or is not a JSON object.
+    """
     data = read_object(path)
     _warn_unknown_keys(data)
     return GameConfig(
@@ -81,7 +116,18 @@ def load_config(path: Path) -> GameConfig:
 
 
 def read_object(path: Path) -> dict[str, Any]:
-    """Read the file and return its top-level JSON object, comments removed."""
+    """Read the file and return its top-level JSON object, comments removed.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The decoded top-level object.
+
+    Raises:
+        ConfigError: The file cannot be read, is not valid JSON, or does not
+            hold an object.
+    """
     try:
         text = path.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as exc:
@@ -96,7 +142,18 @@ def read_object(path: Path) -> dict[str, Any]:
 
 
 def strip_comments(text: str) -> str:
-    """Blank out comments outside strings, keeping every line break."""
+    """Blank out comments outside strings, keeping every line break.
+
+    Args:
+        text: JSON text with #, // and /* */ comments.
+
+    Returns:
+        The text with each comment character replaced by a space, so JSON
+        error positions still match the original lines.
+
+    Raises:
+        ConfigError: A /* comment is never closed.
+    """
     out: list[str] = []
     in_string = False
     i = 0
@@ -119,12 +176,32 @@ def strip_comments(text: str) -> str:
 
 
 def _starts_comment(text: str, index: int) -> bool:
-    """Tell whether a comment opens at index."""
+    """Tell whether a comment opens at index.
+
+    Args:
+        text: Text being scanned.
+        index: Position to check, outside any string.
+
+    Returns:
+        True when a #, // or /* comment starts there.
+    """
     return text[index] == "#" or text.startswith(("//", "/*"), index)
 
 
 def _comment_end(text: str, start: int) -> int:
-    """Return the index just past the comment that opens at start."""
+    """Return the index just past the comment that opens at start.
+
+    Args:
+        text: Text being scanned.
+        start: Position where the comment opens.
+
+    Returns:
+        The position after */ for a block comment, or of the line break (or
+        the end of the text) for a line comment.
+
+    Raises:
+        ConfigError: A /* comment is never closed.
+    """
     if text.startswith("/*", start):
         close = text.find("*/", start + 2)
         if close < 0:
@@ -136,12 +213,23 @@ def _comment_end(text: str, start: int) -> int:
 
 
 def _blank(chunk: str) -> str:
-    """Replace every character of chunk with a space, except line breaks."""
+    """Replace every character of chunk with a space, except line breaks.
+
+    Args:
+        chunk: Comment text to blank out.
+
+    Returns:
+        The blanked text, the same length as chunk.
+    """
     return "".join(c if c in "\r\n" else " " for c in chunk)
 
 
 def _warn_unknown_keys(data: dict[str, Any]) -> None:
-    """Warn about every top-level key the game does not use."""
+    """Warn about every top-level key the game does not use.
+
+    Args:
+        data: Top-level configuration object.
+    """
     known = {field.name for field in fields(GameConfig)}
     for key in data:
         if key not in known:
@@ -151,7 +239,14 @@ def _warn_unknown_keys(data: dict[str, Any]) -> None:
 def _warn_unusable(
     name: str, value: object, expected: str, using: str
 ) -> None:
-    """Warn that a setting is missing or has the wrong type."""
+    """Warn that a setting is missing or has the wrong type.
+
+    Args:
+        name: Setting as shown in the message, with its position if nested.
+        value: Value found, or the missing marker.
+        expected: What the value should have been, for the message.
+        using: The value used instead, for the message.
+    """
     if value is _MISSING:
         logger.warning("%s: missing, using %s", name, using)
     else:
@@ -161,7 +256,18 @@ def _warn_unusable(
 
 
 def _read_int(data: dict[str, Any], rule: _IntRule, where: str = "") -> int:
-    """Read an integer setting, falling back or clamping with a warning."""
+    """Read an integer setting, falling back or clamping with a warning.
+
+    Args:
+        data: Object that holds the setting.
+        rule: Key, default and limits of the setting.
+        where: Prefix naming the enclosing entry in messages, such as
+            "levels[2].".
+
+    Returns:
+        The value, the default when unusable, or the nearest limit when out
+        of range.
+    """
     name = f"{where}{rule.key}"
     value = data.get(rule.key, _MISSING)
     if not isinstance(value, int) or isinstance(value, bool):
@@ -179,7 +285,14 @@ def _read_int(data: dict[str, Any], rule: _IntRule, where: str = "") -> int:
 
 
 def _read_filename(data: dict[str, Any]) -> str:
-    """Read the highscore file name, falling back to the default."""
+    """Read the highscore file name, falling back to the default.
+
+    Args:
+        data: Top-level configuration object.
+
+    Returns:
+        The configured file name, or DEFAULT_HIGHSCORE_FILENAME.
+    """
     value = data.get("highscore_filename", _MISSING)
     if not isinstance(value, str) or not value.strip():
         _warn_unusable(
@@ -191,7 +304,14 @@ def _read_filename(data: dict[str, Any]) -> str:
 
 
 def _read_levels(data: dict[str, Any]) -> tuple[LevelConfig, ...]:
-    """Read the level list and complete it up to the minimum level count."""
+    """Read the level list and complete it up to the minimum level count.
+
+    Args:
+        data: Top-level configuration object.
+
+    Returns:
+        The sizes of the levels, at least MIN_LEVELS of them.
+    """
     raw = data.get("levels", _MISSING)
     if not isinstance(raw, list):
         _warn_unusable(
@@ -210,7 +330,15 @@ def _read_levels(data: dict[str, Any]) -> tuple[LevelConfig, ...]:
 
 
 def _read_level(item: object, index: int) -> LevelConfig:
-    """Read one level, falling back to the default size where invalid."""
+    """Read one level, falling back to the default size where invalid.
+
+    Args:
+        item: Entry of the levels list.
+        index: Position of the entry, for messages.
+
+    Returns:
+        The level size.
+    """
     where = f"levels[{index}]"
     if not isinstance(item, dict):
         size = f"{DEFAULT_LEVEL.width}x{DEFAULT_LEVEL.height}"

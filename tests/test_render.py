@@ -38,26 +38,56 @@ CONFIG = GameConfig(
 
 @pytest.fixture
 def window() -> Iterator[Window]:
-    """Open a dummy-driver window the size of the game window."""
+    """Open a dummy-driver window the size of the game window.
+
+    Yields:
+        The open window, closed after the test.
+    """
     with Window(WINDOW_WIDTH, WINDOW_HEIGHT, "test") as opened:
         yield opened
 
 
 def pixel(window: Window, x: int, y: int) -> tuple[int, int, int]:
-    """Read one pixel of the window screen."""
+    """Read one pixel of the window screen.
+
+    Args:
+        window: Open test window.
+        x: Window column.
+        y: Window row.
+
+    Returns:
+        The RGB color of the pixel.
+    """
     assert window._screen is not None
     color = window._screen.get_at((x, y))
     return color.r, color.g, color.b
 
 
 def centre(layout: Layout, x: float, y: float) -> tuple[int, int]:
-    """Return the window pixel at the middle of a tile-space point's tile."""
+    """Return the window pixel at the middle of a tile-space point's tile.
+
+    Args:
+        layout: Layout of the drawn level.
+        x: Column in fractional tiles.
+        y: Row in fractional tiles.
+
+    Returns:
+        The window pixel at the middle of the tile.
+    """
     left, top = layout.pixel(x, y)
     return left + layout.tile // 2, top + layout.tile // 2
 
 
 def make_level(grid: Grid, ghosts: bool = False) -> Level:
-    """Build a level on a grid, without ghosts unless asked."""
+    """Build a level on a grid, without ghosts unless asked.
+
+    Args:
+        grid: Grid of the level.
+        ghosts: Whether to keep the four ghosts.
+
+    Returns:
+        The level.
+    """
     config = dataclasses.replace(CONFIG)
     level = Level(grid, Player(config.lives, grid.spawn), config, 7, Cheats())
     if not ghosts:
@@ -66,7 +96,15 @@ def make_level(grid: Grid, ghosts: bool = False) -> Level:
 
 
 def drawn(window: Window, level: Level) -> Layout:
-    """Draw one frame of a level and return its layout."""
+    """Draw one frame of a level and return its layout.
+
+    Args:
+        window: Open test window.
+        level: Level to act on.
+
+    Returns:
+        The layout used to draw it.
+    """
     renderer = Renderer(window, level.grid)
     window.clear()
     renderer.draw(level)
@@ -94,7 +132,12 @@ def test_largest_level_fits_with_readable_tiles() -> None:
 
 
 def test_pellets_and_walls_are_drawn(window: Window, wide_grid: Grid) -> None:
-    """Pacgums and bigger super-pacgums sit in the middle of their tiles."""
+    """Pacgums and bigger super-pacgums sit in the middle of their tiles.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     layout = drawn(window, level)
     wall = pixel(window, *centre(layout, 0, 0))
@@ -108,7 +151,12 @@ def test_pellets_and_walls_are_drawn(window: Window, wide_grid: Grid) -> None:
 
 
 def test_eaten_pellet_disappears(window: Window, wide_grid: Grid) -> None:
-    """After the player eats a pacgum, its tile draws empty."""
+    """After the player eats a pacgum, its tile draws empty.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.steer(Direction.LEFT)
     level.update(TILE_TIME)
@@ -121,7 +169,12 @@ def test_eaten_pellet_disappears(window: Window, wide_grid: Grid) -> None:
 def test_player_is_drawn_between_tiles(
     window: Window, wide_grid: Grid
 ) -> None:
-    """Half a tile of walking moves the sprite half a tile."""
+    """Half a tile of walking moves the sprite half a tile.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.pellets.pacgums.clear()
     level.steer(Direction.RIGHT)
@@ -135,7 +188,12 @@ def test_player_is_drawn_between_tiles(
 def test_mouth_opens_towards_the_walking_direction(
     window: Window, wide_grid: Grid
 ) -> None:
-    """Walking left leaves the left side of the sprite open."""
+    """Walking left leaves the left side of the sprite open.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.pellets.pacgums.clear()
     level.steer(Direction.LEFT)
@@ -148,7 +206,11 @@ def test_mouth_opens_towards_the_walking_direction(
 
 
 def test_real_maze_is_drawn_without_cuts(window: Window) -> None:
-    """The 21x15 level fills its area: border wall pixels are lit."""
+    """The 21x15 level fills its area: border wall pixels are lit.
+
+    Args:
+        window: Open test window.
+    """
     grid = generate_grid(LevelConfig(21, 15), 42)
     layout = drawn(window, make_level(grid))
     assert pixel(window, layout.left, layout.top) != BLACK
@@ -163,18 +225,34 @@ def test_real_maze_is_drawn_without_cuts(window: Window) -> None:
      (3599, "59:59")],
 )
 def test_time_format(seconds: float, text: str) -> None:
-    """Time shows as MM:SS, partial seconds rounded up."""
+    """Time shows as MM:SS, partial seconds rounded up.
+
+    Args:
+        seconds: Time left to format.
+        text: Expected MM:SS text.
+    """
     assert format_time(seconds) == text
 
 
 def strip_is_lit(window: Window) -> bool:
-    """Tell whether any pixel of the HUD strip is not black."""
+    """Tell whether any pixel of the HUD strip is not black.
+
+    Args:
+        window: Open test window.
+
+    Returns:
+        True when the HUD was drawn.
+    """
     return any(pixel(window, x, y) != BLACK
                for x in range(0, 500, 2) for y in range(0, HUD_HEIGHT, 2))
 
 
 def test_hud_draws_in_the_top_strip(window: Window) -> None:
-    """Drawing the HUD lights pixels in the strip above the maze."""
+    """Drawing the HUD lights pixels in the strip above the maze.
+
+    Args:
+        window: Open test window.
+    """
     window.clear()
     assert not strip_is_lit(window)
     Hud(window).draw(120, 3, 1, 90)
@@ -182,7 +260,11 @@ def test_hud_draws_in_the_top_strip(window: Window) -> None:
 
 
 def test_cleared_message_covers_the_middle(window: Window) -> None:
-    """The cleared message lights pixels near the window center."""
+    """The cleared message lights pixels near the window center.
+
+    Args:
+        window: Open test window.
+    """
     window.clear()
     Hud(window).draw_cleared()
     middle_y = WINDOW_HEIGHT // 2
@@ -192,7 +274,15 @@ def test_cleared_message_covers_the_middle(window: Window) -> None:
 
 
 def ghost_colors(window: Window, level: Level) -> list[tuple[int, int, int]]:
-    """Draw a frame and read one body pixel of each ghost."""
+    """Draw a frame and read one body pixel of each ghost.
+
+    Args:
+        window: Open test window.
+        level: Level to act on.
+
+    Returns:
+        The RGB color of each ghost, in order.
+    """
     layout = drawn(window, level)
     colors = []
     for ghost in level.ghosts:
@@ -203,14 +293,26 @@ def ghost_colors(window: Window, level: Level) -> list[tuple[int, int, int]]:
 
 
 def ghost_level(wide_grid: Grid) -> Level:
-    """Return a level with four ghosts and no super-pacgums in the way."""
+    """Return a level with four ghosts and no super-pacgums in the way.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+
+    Returns:
+        The level.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.pellets.super_pacgums.clear()
     return level
 
 
 def test_each_ghost_has_its_own_color(window: Window, wide_grid: Grid) -> None:
-    """The four corner ghosts are drawn in four different colors."""
+    """The four corner ghosts are drawn in four different colors.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     colors = ghost_colors(window, ghost_level(wide_grid))
     assert BLACK not in colors and len(set(colors)) == 4
 
@@ -218,7 +320,12 @@ def test_each_ghost_has_its_own_color(window: Window, wide_grid: Grid) -> None:
 def test_edible_ghosts_share_one_color(
     window: Window, wide_grid: Grid
 ) -> None:
-    """Frightened ghosts all use the same color, unlike the normal ones."""
+    """Frightened ghosts all use the same color, unlike the normal ones.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = ghost_level(wide_grid)
     normal = ghost_colors(window, level)
     for ghost in level.ghosts:
@@ -231,7 +338,12 @@ def test_edible_ghosts_share_one_color(
 def test_edible_ghosts_blink_near_the_end(
     window: Window, wide_grid: Grid
 ) -> None:
-    """In the last seconds the edible color alternates with another."""
+    """In the last seconds the edible color alternates with another.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = ghost_level(wide_grid)
     for ghost in level.ghosts:
         ghost.frighten()
@@ -243,7 +355,12 @@ def test_edible_ghosts_blink_near_the_end(
 
 
 def test_eaten_ghost_is_not_drawn(window: Window, wide_grid: Grid) -> None:
-    """A ghost out of play leaves its tile empty."""
+    """A ghost out of play leaves its tile empty.
+
+    Args:
+        window: Open test window.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = ghost_level(wide_grid)
     level.pellets.pacgums.clear()
     level.ghosts[0].eat()
@@ -252,7 +369,11 @@ def test_eaten_ghost_is_not_drawn(window: Window, wide_grid: Grid) -> None:
 
 
 def test_game_over_message_covers_the_middle(window: Window) -> None:
-    """The game over message lights pixels near the window center."""
+    """The game over message lights pixels near the window center.
+
+    Args:
+        window: Open test window.
+    """
     window.clear()
     Hud(window).draw_game_over()
     middle_y = WINDOW_HEIGHT // 2
@@ -262,7 +383,11 @@ def test_game_over_message_covers_the_middle(window: Window) -> None:
 
 
 def test_victory_message_covers_the_middle(window: Window) -> None:
-    """The victory message lights pixels near the window center."""
+    """The victory message lights pixels near the window center.
+
+    Args:
+        window: Open test window.
+    """
     window.clear()
     Hud(window).draw_victory()
     middle_y = WINDOW_HEIGHT // 2
@@ -272,7 +397,11 @@ def test_victory_message_covers_the_middle(window: Window) -> None:
 
 
 def test_cheat_indicator_is_on_the_right_of_the_strip(window: Window) -> None:
-    """The cheat label lights pixels right of the normal HUD text."""
+    """The cheat label lights pixels right of the normal HUD text.
+
+    Args:
+        window: Open test window.
+    """
     window.clear()
     Hud(window).draw_cheats(["INVINCIBLE", "FAST"])
     assert any(pixel(window, x, y)[0] > 200 and pixel(window, x, y)[1] < 100

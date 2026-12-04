@@ -18,7 +18,12 @@ class App:
     """The frame loop: keys, time and drawing go to the active screen."""
 
     def __init__(self, window: Window, screen: Screen) -> None:
-        """Start on a screen of an open window."""
+        """Start on a screen of an open window.
+
+        Args:
+            window: Open window to draw on and read keys from.
+            screen: First screen to show.
+        """
         self._window = window
         self.screen = screen
 
@@ -35,7 +40,11 @@ class App:
             time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
 
     def _read_keys(self) -> bool:
-        """Pass each key to the active screen; tell whether to go on."""
+        """Pass each key to the active screen; tell whether to go on.
+
+        Returns:
+            False when a screen quits or the window was closed, True otherwise.
+        """
         for key in self._window.poll():
             screen = self.screen.press(key)
             if screen is None:
@@ -45,7 +54,14 @@ class App:
 
 
 def run(config_path: Path) -> None:
-    """Load the settings and highscores, then open the main menu."""
+    """Load the settings and highscores, then open the main menu.
+
+    Args:
+        config_path: Configuration file given on the command line.
+
+    Raises:
+        ConfigError: The configuration file cannot be read or parsed.
+    """
     config = load_config(config_path)
     path = highscore_path(config_path, config.highscore_filename)
     session = Session(config, random.Random(), HighscoreTable.load(path),

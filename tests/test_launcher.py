@@ -31,14 +31,22 @@ def test_instructions_name_every_setting_and_menu_item() -> None:
 def test_no_argument_uses_the_config_beside_the_executable(
     tmp_path: Path,
 ) -> None:
-    """Double click: the config.json in the executable's folder."""
+    """Double click: the config.json in the executable's folder.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+    """
     executable = tmp_path / "pac-man.exe"
     assert launcher.config_args([], executable) == [
         str(tmp_path / "config.json")]
 
 
 def test_explicit_configuration_is_kept(tmp_path: Path) -> None:
-    """An argument is passed through untouched."""
+    """An argument is passed through untouched.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+    """
     assert launcher.config_args(["other.json"], tmp_path / "pac-man") == [
         "other.json"]
 
@@ -47,7 +55,12 @@ def test_working_directory_does_not_matter(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Started from another folder, the executable's config is loaded."""
+    """Started from another folder, the executable's config is loaded.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     package = tmp_path / "package"
     package.mkdir()
     (package / "config.json").write_text("{}")
@@ -68,7 +81,13 @@ def test_missing_config_beside_the_executable(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """No config.json next to the executable: not found, exit code 1."""
+    """No config.json next to the executable: not found, exit code 1.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+        monkeypatch: Pytest helper that patches attributes for this test.
+        capsys: Captured standard output and error.
+    """
     monkeypatch.setattr(sys, "argv", ["pac-man"])
     monkeypatch.setattr(sys, "executable", str(tmp_path / "pac-man"))
     assert launcher.main() == 1
@@ -80,7 +99,12 @@ def test_too_many_arguments(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Two arguments give the usage message and a failure code."""
+    """Two arguments give the usage message and a failure code.
+
+    Args:
+        monkeypatch: Pytest helper that patches attributes for this test.
+        capsys: Captured standard output and error.
+    """
     monkeypatch.setattr(sys, "argv", ["pac-man", "a.json", "b.json"])
     assert launcher.main() == 1
     assert "Usage" in capsys.readouterr().err

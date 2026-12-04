@@ -51,14 +51,25 @@ class TextWindow(Window):
         self.texts: list[str] = []
 
     def put_text(self, text: str, x: int, y: int, color: Color) -> None:
-        """Record the text, then write it."""
+        """Record the text, then write it.
+
+        Args:
+            text: Text to write.
+            x: Window column where the text starts.
+            y: Window row of the top of the text.
+            color: Color of the text.
+        """
         self.texts.append(text)
         super().put_text(text, x, y, color)
 
 
 @pytest.fixture
 def window() -> Iterator[TextWindow]:
-    """Open a recording window the size of the game window."""
+    """Open a recording window the size of the game window.
+
+    Yields:
+        The open window, closed after the test.
+    """
     recording = TextWindow()
     with recording:
         yield recording
@@ -66,14 +77,30 @@ def window() -> Iterator[TextWindow]:
 
 @pytest.fixture
 def session(tmp_path: Path) -> Session:
-    """Return a session with an empty table saved under tmp_path."""
+    """Return a session with an empty table saved under tmp_path.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+
+    Returns:
+        The session.
+    """
     return Session(CONFIG, random.Random(0), HighscoreTable(),
                    tmp_path / "highscores.json")
 
 
 def make_play(session: Session, grid: Grid,
               ghosts: bool = False) -> PlayScreen:
-    """Build a game screen whose first level is played on a test grid."""
+    """Build a game screen whose first level is played on a test grid.
+
+    Args:
+        session: Session with an empty highscore table.
+        grid: Grid of the level.
+        ghosts: Whether to keep the four ghosts.
+
+    Returns:
+        The game screen.
+    """
     game = Game(CONFIG, random.Random(0))
     game.level = Level(grid, game.player, CONFIG, 7, Cheats())
     if not ghosts:
@@ -82,7 +109,15 @@ def make_play(session: Session, grid: Grid,
 
 
 def press_all(screen: Screen, *keys: str) -> Screen | None:
-    """Press keys one after the other, following the screens."""
+    """Press keys one after the other, following the screens.
+
+    Args:
+        screen: Screen to start from.
+        *keys: Names of the keys to press, in order.
+
+    Returns:
+        The screen reached, or None if the program quit.
+    """
     current: Screen | None = screen
     for key in keys:
         assert current is not None
@@ -91,7 +126,15 @@ def press_all(screen: Screen, *keys: str) -> Screen | None:
 
 
 def drawn(screen: Screen, window: TextWindow) -> str:
-    """Draw a screen and return all its text as one string."""
+    """Draw a screen and return all its text as one string.
+
+    Args:
+        screen: Screen to start from.
+        window: Recording window that keeps the text written.
+
+    Returns:
+        The lines written, joined by line breaks.
+    """
     window.texts.clear()
     screen.draw(window)
     return "\n".join(window.texts)
@@ -121,7 +164,11 @@ def test_long_stall_is_capped() -> None:
 
 @pytest.mark.parametrize("key", ["down", "s"])
 def test_down_moves_to_the_next_option(key: str) -> None:
-    """Move down: the second option becomes active."""
+    """Move down: the second option becomes active.
+
+    Args:
+        key: Name of the key pressed.
+    """
     menu = Menu(("A", "B", "C"))
     assert menu.press(key) is None
     assert menu.active == 1
@@ -129,7 +176,11 @@ def test_down_moves_to_the_next_option(key: str) -> None:
 
 @pytest.mark.parametrize("key", ["up", "w", "z"])
 def test_up_from_the_first_wraps_to_the_last(key: str) -> None:
-    """Wrap around: up from the first option reaches the last one."""
+    """Wrap around: up from the first option reaches the last one.
+
+    Args:
+        key: Name of the key pressed.
+    """
     menu = Menu(("A", "B", "C"))
     menu.press(key)
     assert menu.active == 2
@@ -139,7 +190,11 @@ def test_up_from_the_first_wraps_to_the_last(key: str) -> None:
 
 @pytest.mark.parametrize("key", ["return", "enter"])
 def test_enter_chooses_the_active_option(key: str) -> None:
-    """Enter, on either key, returns the active option."""
+    """Enter, on either key, returns the active option.
+
+    Args:
+        key: Name of the key pressed.
+    """
     menu = Menu(("A", "B"))
     menu.press("down")
     assert menu.press(key) == "B"
@@ -154,7 +209,11 @@ def test_unmapped_key_in_a_menu_does_nothing() -> None:
 
 
 def test_save_score_adds_and_writes(session: Session) -> None:
-    """A saved score is in the table and in the file."""
+    """A saved score is in the table and in the file.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     session.save_score("BOB", 1300)
     assert session.table.entries == (Entry("BOB", 1300),)
     assert HighscoreTable.load(session.path).entries == session.table.entries
@@ -163,7 +222,12 @@ def test_save_score_adds_and_writes(session: Session) -> None:
 def test_save_fails_with_a_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Save fails: a warning, and the table still has the new name."""
+    """Save fails: a warning, and the table still has the new name.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+        caplog: Captured log records.
+    """
     session = Session(CONFIG, random.Random(0), HighscoreTable(),
                       tmp_path / "missing" / "highscores.json")
     with caplog.at_level(logging.WARNING):
@@ -178,7 +242,12 @@ def test_save_fails_with_a_warning(
 def test_program_starts_on_start_game(
     session: Session, window: TextWindow
 ) -> None:
-    """Program starts: four options, Start Game active."""
+    """Program starts: four options, Start Game active.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     menu = MainMenu(session)
     assert menu.menu.options == (
         "START GAME", "VIEW HIGHSCORES", "INSTRUCTIONS", "EXIT")
@@ -188,24 +257,40 @@ def test_program_starts_on_start_game(
 
 
 def test_exit_option_quits(session: Session) -> None:
-    """Exit option: the screen asks the program to end."""
+    """Exit option: the screen asks the program to end.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     assert press_all(MainMenu(session), "up", "return") is None
 
 
 def test_escape_on_the_main_menu_quits(session: Session) -> None:
-    """Escape on the main menu ends the program."""
+    """Escape on the main menu ends the program.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     assert MainMenu(session).press("escape") is None
 
 
 def test_main_menu_keys_that_choose_nothing_stay(session: Session) -> None:
-    """Moving through the menu keeps the same screen."""
+    """Moving through the menu keeps the same screen.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     menu = MainMenu(session)
     assert menu.press("down") is menu
     assert menu.update(1.0) is menu
 
 
 def test_start_game_begins_at_level_one(session: Session) -> None:
-    """First game: level 1, score 0, the configured lives."""
+    """First game: level 1, score 0, the configured lives.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     play = MainMenu(session).press("return")
     assert isinstance(play, PlayScreen)
     assert play.game.number == 1
@@ -215,7 +300,11 @@ def test_start_game_begins_at_level_one(session: Session) -> None:
 
 
 def test_second_game_starts_fresh(session: Session) -> None:
-    """Second game: a new game from level 1 after leaving the first."""
+    """Second game: a new game from level 1 after leaving the first.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     first = MainMenu(session).press("return")
     assert isinstance(first, PlayScreen)
     first.game.player.score = 500
@@ -234,7 +323,12 @@ def test_second_game_starts_fresh(session: Session) -> None:
 
 
 def test_table_with_entries(session: Session, window: TextWindow) -> None:
-    """Table with entries: rank, name and score in order."""
+    """Table with entries: rank, name and score in order.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     session.table.add("ANA", 4200)
     session.table.add("BOB", 1300)
     screen = press_all(MainMenu(session), "down", "return")
@@ -245,18 +339,32 @@ def test_table_with_entries(session: Session, window: TextWindow) -> None:
 
 
 def test_empty_table(session: Session, window: TextWindow) -> None:
-    """Empty table: the screen says there are no scores yet."""
+    """Empty table: the screen says there are no scores yet.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     assert "NO SCORES YET" in drawn(HighscoresScreen(session), window)
 
 
 @pytest.mark.parametrize("key", ["escape", "return"])
 def test_highscores_go_back_to_the_menu(session: Session, key: str) -> None:
-    """Back to the menu: Esc or Enter shows the main menu."""
+    """Back to the menu: Esc or Enter shows the main menu.
+
+    Args:
+        session: Session with an empty highscore table.
+        key: Name of the key pressed.
+    """
     assert isinstance(HighscoresScreen(session).press(key), MainMenu)
 
 
 def test_highscores_ignore_other_keys(session: Session) -> None:
-    """Other keys leave the top ten on screen."""
+    """Other keys leave the top ten on screen.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     screen = HighscoresScreen(session)
     assert screen.press("down") is screen
     assert screen.update(1.0) is screen
@@ -265,7 +373,12 @@ def test_highscores_ignore_other_keys(session: Session) -> None:
 def test_instructions_open_and_close(
     session: Session, window: TextWindow
 ) -> None:
-    """Open and close: controls and rules, then the main menu again."""
+    """Open and close: controls and rules, then the main menu again.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     screen = press_all(MainMenu(session), "down", "down", "return")
     assert isinstance(screen, InstructionsScreen)
     text = drawn(screen, window)
@@ -287,7 +400,14 @@ def test_instructions_open_and_close(
 def test_keys_steer_the_player(
     session: Session, wide_grid: Grid, key: str, direction: Direction
 ) -> None:
-    """Arrows, WASD and ZQSD all steer the player."""
+    """Arrows, WASD and ZQSD all steer the player.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        key: Name of the key pressed.
+        direction: Direction the key should request.
+    """
     play = make_play(session, wide_grid)
     assert play.press(key) is play
     assert play.game.player.queued is direction
@@ -296,7 +416,12 @@ def test_keys_steer_the_player(
 def test_unmapped_key_changes_nothing(
     session: Session, wide_grid: Grid
 ) -> None:
-    """A key outside the controls leaves the game alone."""
+    """A key outside the controls leaves the game alone.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     assert play.press("x") is play
     assert play.game.player.queued is None
@@ -306,12 +431,23 @@ def test_unmapped_key_changes_nothing(
 def test_pause_key_opens_the_pause_menu(
     session: Session, wide_grid: Grid, key: str
 ) -> None:
-    """Pause key: Esc and P open the pause menu."""
+    """Pause key: Esc and P open the pause menu.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        key: Name of the key pressed.
+    """
     assert isinstance(make_play(session, wide_grid).press(key), PauseScreen)
 
 
 def test_update_moves_the_player(session: Session, wide_grid: Grid) -> None:
-    """Real time is turned into steps that move the player."""
+    """Real time is turned into steps that move the player.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     play.press("left")
     for _ in range(15):
@@ -321,7 +457,12 @@ def test_update_moves_the_player(session: Session, wide_grid: Grid) -> None:
 
 
 def test_won_game_stops_advancing(session: Session, wide_grid: Grid) -> None:
-    """Once the last level is cleared, time no longer moves the level."""
+    """Once the last level is cleared, time no longer moves the level.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     game = play.game
     game.number = len(CONFIG.levels)
@@ -339,7 +480,13 @@ def test_won_game_stops_advancing(session: Session, wide_grid: Grid) -> None:
 def test_last_life_lost_then_end_screen(
     session: Session, wide_grid: Grid, window: TextWindow
 ) -> None:
-    """Last life lost: the message, then the end screen 2 seconds later."""
+    """Last life lost: the message, then the end screen 2 seconds later.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+    """
     play = make_play(session, wide_grid, ghosts=True)
     play.game.player.lives = 1
     play.game.level.ghosts[0].tile = play.game.player.tile
@@ -356,7 +503,13 @@ def test_last_life_lost_then_end_screen(
 def test_victory_leads_to_a_winning_end_screen(
     session: Session, wide_grid: Grid, window: TextWindow
 ) -> None:
-    """A won game shows its message, then a winning end screen."""
+    """A won game shows its message, then a winning end screen.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+    """
     play = make_play(session, wide_grid)
     play.game.phase = Phase.WON
     play.game.player.score = 5230
@@ -369,14 +522,28 @@ def test_victory_leads_to_a_winning_end_screen(
 def test_cleared_level_shows_its_message(
     session: Session, wide_grid: Grid, window: TextWindow
 ) -> None:
-    """The cleared message shows during the wait between levels."""
+    """The cleared message shows during the wait between levels.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+    """
     play = make_play(session, wide_grid)
     play.game.phase = Phase.CLEARED
     assert middle_is_lit(play, window)
 
 
 def middle_is_lit(play: PlayScreen, window: TextWindow) -> bool:
-    """Draw the game and tell whether a message crosses the middle."""
+    """Draw the game and tell whether a message crosses the middle.
+
+    Args:
+        play: Game screen to draw.
+        window: Recording window that keeps the text written.
+
+    Returns:
+        True when a message box was drawn.
+    """
     window.clear()
     play.draw(window)
     assert window._screen is not None
@@ -388,7 +555,13 @@ def middle_is_lit(play: PlayScreen, window: TextWindow) -> bool:
 def test_draw_shows_the_hud_and_the_maze(
     session: Session, wide_grid: Grid, window: TextWindow
 ) -> None:
-    """A game frame has the HUD text and the maze."""
+    """A game frame has the HUD text and the maze.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+    """
     play = make_play(session, wide_grid)
     assert "SCORE 000000" in drawn(play, window)
     assert window._screen is not None
@@ -400,12 +573,27 @@ def test_renderer_is_rebuilt_for_a_new_level(
     session: Session, wide_grid: Grid, window: TextWindow,
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A new level gets a renderer for its own grid."""
+    """A new level gets a renderer for its own grid.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     seen: list[Grid] = []
     original = Renderer
 
     def spy(win: Window, grid: Grid) -> object:
-        """Record each grid a renderer is built for."""
+        """Record each grid a renderer is built for.
+
+        Args:
+            win: Window the renderer draws on.
+            grid: Grid of the level.
+
+        Returns:
+            The renderer built by the real constructor.
+        """
         seen.append(grid)
         return original(win, grid)
 
@@ -426,7 +614,12 @@ def test_renderer_is_rebuilt_for_a_new_level(
 def test_cheat_key_turns_cheat_mode_on(
     session: Session, wide_grid: Grid
 ) -> None:
-    """Cheat key: C turns cheat mode on and, pressed again, off."""
+    """Cheat key: C turns cheat mode on and, pressed again, off.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     play.press("c")
     assert play.game.cheats.enabled
@@ -438,7 +631,13 @@ def test_cheat_key_turns_cheat_mode_on(
 def test_cheat_keys_need_cheat_mode(
     session: Session, wide_grid: Grid, key: str
 ) -> None:
-    """Cheat mode off: the number keys change nothing."""
+    """Cheat mode off: the number keys change nothing.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        key: Name of the key pressed.
+    """
     play = make_play(session, wide_grid)
     play.press(key)
     assert play.game.cheats.labels() == []
@@ -449,7 +648,12 @@ def test_cheat_keys_need_cheat_mode(
 def test_cheat_keys_act_with_cheat_mode_on(
     session: Session, wide_grid: Grid
 ) -> None:
-    """Each number key runs its cheat once cheat mode is on."""
+    """Each number key runs its cheat once cheat mode is on.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     for key in ("c", "1", "2", "3", "4"):
         play.press(key)
@@ -462,7 +666,13 @@ def test_cheat_keys_act_with_cheat_mode_on(
 def test_cheat_indicator_shows_only_with_cheat_mode(
     session: Session, wide_grid: Grid, window: TextWindow
 ) -> None:
-    """Indicator: CHEATS and the effects with cheat mode on, else nothing."""
+    """Indicator: CHEATS and the effects with cheat mode on, else nothing.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+    """
     play = make_play(session, wide_grid)
     assert "CHEATS" not in drawn(play, window)
     play.press("c")
@@ -475,7 +685,12 @@ def test_cheat_indicator_shows_only_with_cheat_mode(
 def test_instructions_list_the_cheat_keys(
     session: Session, window: TextWindow
 ) -> None:
-    """Instructions: the C key and the five cheats are listed."""
+    """Instructions: the C key and the five cheats are listed.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     text = drawn(InstructionsScreen(session), window)
     assert "CHEATS: C" in text
     assert all(word in text for word in
@@ -488,7 +703,13 @@ def test_instructions_list_the_cheat_keys(
 def test_pause_stops_the_clock(
     session: Session, wide_grid: Grid, window: TextWindow
 ) -> None:
-    """Pause: the menu shows over the game and the time stops."""
+    """Pause: the menu shows over the game and the time stops.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        window: Recording window that keeps the text written.
+    """
     play = make_play(session, wide_grid)
     play.update(0.2)
     pause = play.press("p")
@@ -504,7 +725,12 @@ def test_pause_stops_the_clock(
 def test_pause_between_levels_stops_the_wait(
     session: Session, wide_grid: Grid
 ) -> None:
-    """Pause between levels: the wait before the next level stops."""
+    """Pause between levels: the wait before the next level stops.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     play.game.phase = Phase.CLEARED
     play.game._wait = CLEAR_DELAY
@@ -518,7 +744,13 @@ def test_pause_between_levels_stops_the_wait(
 def test_resume_continues_where_it_stopped(
     session: Session, wide_grid: Grid, keys: tuple[str, ...]
 ) -> None:
-    """Resume: the same game, with the same time left, score and lives."""
+    """Resume: the same game, with the same time left, score and lives.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+        keys: Keys that leave the pause menu.
+    """
     play = make_play(session, wide_grid)
     play.update(0.2)
     before = (play.game.level.remaining_time, play.game.player.score,
@@ -534,7 +766,12 @@ def test_resume_continues_where_it_stopped(
 def test_pause_menu_moves_without_steering(
     session: Session, wide_grid: Grid
 ) -> None:
-    """Direction keys only move the pause menu's active option."""
+    """Direction keys only move the pause menu's active option.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     pause = play.press("p")
     assert isinstance(pause, PauseScreen)
@@ -546,7 +783,12 @@ def test_pause_menu_moves_without_steering(
 def test_back_to_the_main_menu_saves_nothing(
     session: Session, wide_grid: Grid
 ) -> None:
-    """Back to the main menu: no end screen and the table is unchanged."""
+    """Back to the main menu: no end screen and the table is unchanged.
+
+    Args:
+        session: Session with an empty highscore table.
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     play = make_play(session, wide_grid)
     play.game.player.score = 900
     assert isinstance(press_all(play, "p", "down", "return"), MainMenu)
@@ -558,20 +800,35 @@ def test_back_to_the_main_menu_saves_nothing(
 
 
 def test_victory_end_screen(session: Session, window: TextWindow) -> None:
-    """Victory: congratulations and the final score."""
+    """Victory: congratulations and the final score.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     text = drawn(EndScreen(session, True, 5230), window)
     assert "CONGRATULATIONS" in text and "005230" in text
 
 
 def test_defeat_end_screen(session: Session, window: TextWindow) -> None:
-    """Defeat: the game over title and the final score."""
+    """Defeat: the game over title and the final score.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     text = drawn(EndScreen(session, False, 870), window)
     assert "GAME OVER" in text and "000870" in text
     assert "ENTER YOUR NAME" in text
 
 
 def test_typing_a_name(session: Session, window: TextWindow) -> None:
-    """Typing a name: letters come out in upper case."""
+    """Typing a name: letters come out in upper case.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     end = EndScreen(session, False, 10)
     press_all(end, "a", "n", "a")
     assert end.name == "ANA"
@@ -579,28 +836,44 @@ def test_typing_a_name(session: Session, window: TextWindow) -> None:
 
 
 def test_digits_and_space_are_typed(session: Session) -> None:
-    """Digits and the space bar are typed as they are."""
+    """Digits and the space bar are typed as they are.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     end = EndScreen(session, False, 10)
     press_all(end, "b", "o", "b", "space", "7")
     assert end.name == "BOB 7"
 
 
 def test_backspace_erases(session: Session) -> None:
-    """Backspace erases the last character."""
+    """Backspace erases the last character.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     end = EndScreen(session, False, 10)
     press_all(end, "a", "n", "a", "backspace")
     assert end.name == "AN"
 
 
 def test_other_keys_are_not_typed(session: Session) -> None:
-    """Keys that are not letters, digits or space write nothing."""
+    """Keys that are not letters, digits or space write nothing.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     end = EndScreen(session, False, 10)
     press_all(end, "up", "tab", "[1]", "-", "p")
     assert end.name == "P"
 
 
 def test_name_at_full_length(session: Session) -> None:
-    """Name at full length: an eleventh character is not added."""
+    """Name at full length: an eleventh character is not added.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     end = EndScreen(session, False, 10)
     press_all(end, *"abcdefghij")
     press_all(end, "b")
@@ -608,7 +881,11 @@ def test_name_at_full_length(session: Session) -> None:
 
 
 def test_valid_name_is_saved(session: Session) -> None:
-    """Valid name: saved in the table and the file, then the main menu."""
+    """Valid name: saved in the table and the file, then the main menu.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     end = EndScreen(session, False, 4200)
     assert isinstance(press_all(end, "a", "n", "a", "return"), MainMenu)
     assert session.table.entries == (Entry("ANA", 4200),)
@@ -619,14 +896,23 @@ def test_valid_name_is_saved(session: Session) -> None:
 def test_empty_name_is_refused(
     session: Session, keys: tuple[str, ...]
 ) -> None:
-    """Empty name: Enter keeps the end screen and the table unchanged."""
+    """Empty name: Enter keeps the end screen and the table unchanged.
+
+    Args:
+        session: Session with an empty highscore table.
+        keys: Keys typed before Enter.
+    """
     end = EndScreen(session, False, 4200)
     assert press_all(end, *keys, "return") is end
     assert session.table.entries == ()
 
 
 def test_skip_saving(session: Session) -> None:
-    """Skip saving: Esc goes to the menu without adding the score."""
+    """Skip saving: Esc goes to the menu without adding the score.
+
+    Args:
+        session: Session with an empty highscore table.
+    """
     end = EndScreen(session, False, 4200)
     assert isinstance(press_all(end, "a", "escape"), MainMenu)
     assert session.table.entries == ()
@@ -634,7 +920,12 @@ def test_skip_saving(session: Session) -> None:
 
 
 def test_full_table_low_score(session: Session, window: TextWindow) -> None:
-    """Full table, low score: a notice, no name field, Enter goes back."""
+    """Full table, low score: a notice, no name field, Enter goes back.
+
+    Args:
+        session: Session with an empty highscore table.
+        window: Recording window that keeps the text written.
+    """
     for index in range(10):
         session.table.add(f"P{index}", 500 + index)
     end = EndScreen(session, False, 300)

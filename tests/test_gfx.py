@@ -15,7 +15,16 @@ BLUE = (0, 0, 200)
 
 
 def pixel(window: Window, x: int, y: int) -> tuple[int, int, int]:
-    """Read one pixel of the window screen."""
+    """Read one pixel of the window screen.
+
+    Args:
+        window: Open test window.
+        x: Window column.
+        y: Window row.
+
+    Returns:
+        The RGB color of the pixel.
+    """
     assert window._screen is not None
     color = window._screen.get_at((x, y))
     return color.r, color.g, color.b
@@ -85,7 +94,11 @@ def test_close_request_sets_closed() -> None:
 def test_unavailable_video_driver_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A video driver that does not exist fails when the window opens."""
+    """A video driver that does not exist fails when the window opens.
+
+    Args:
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     monkeypatch.setenv("SDL_VIDEODRIVER", "no-such-driver")
     with pytest.raises(pygame.error):
         with Window(10, 10, "test"):

@@ -27,7 +27,16 @@ CONFIG = GameConfig(
 def make_level(
     grid: Grid, pacgum: int = 500, ghosts: bool = False
 ) -> Level:
-    """Build a level with the test configuration, without ghosts by default."""
+    """Build a level with the test configuration, without ghosts by default.
+
+    Args:
+        grid: Grid of the level.
+        pacgum: Most pacgums to place.
+        ghosts: Whether to keep the four ghosts.
+
+    Returns:
+        The level.
+    """
     config = dataclasses.replace(CONFIG, pacgum=pacgum)
     level = Level(grid, Player(config.lives, grid.spawn), config, 7, Cheats())
     if not ghosts:
@@ -36,7 +45,11 @@ def make_level(
 
 
 def test_super_pacgums_fill_the_corners(wide_grid: Grid) -> None:
-    """There is one super-pacgum in each of the four corners."""
+    """There is one super-pacgum in each of the four corners.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     pellets = Pellets(wide_grid, 500, 1)
     assert pellets.super_pacgums == set(wide_grid.corners)
     assert len(pellets.super_pacgums) == 4
@@ -45,21 +58,33 @@ def test_super_pacgums_fill_the_corners(wide_grid: Grid) -> None:
 def test_fewer_corridors_than_the_limit_are_all_filled(
     wide_grid: Grid,
 ) -> None:
-    """Every free corridor tile gets a pacgum when below the limit."""
+    """Every free corridor tile gets a pacgum when below the limit.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     pellets = Pellets(wide_grid, 500, 1)
     free = wide_grid.floor - set(wide_grid.corners) - {wide_grid.spawn}
     assert pellets.pacgums == free
 
 
 def test_more_corridors_than_the_limit_are_sampled(wide_grid: Grid) -> None:
-    """Exactly limit pacgums are placed on free corridor tiles."""
+    """Exactly limit pacgums are placed on free corridor tiles.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     pellets = Pellets(wide_grid, 5, 1)
     free = wide_grid.floor - set(wide_grid.corners) - {wide_grid.spawn}
     assert len(pellets.pacgums) == 5 and pellets.pacgums <= free
 
 
 def test_same_seed_gives_the_same_pacgums(wide_grid: Grid) -> None:
-    """The sample depends only on the seed, not on the global random."""
+    """The sample depends only on the seed, not on the global random.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     first = Pellets(wide_grid, 5, 1).pacgums
     random.seed(99)
     second = Pellets(wide_grid, 5, 1).pacgums
@@ -67,7 +92,11 @@ def test_same_seed_gives_the_same_pacgums(wide_grid: Grid) -> None:
 
 
 def test_pellets_do_not_touch_the_global_random(wide_grid: Grid) -> None:
-    """Placing pellets leaves the global generator untouched."""
+    """Placing pellets leaves the global generator untouched.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     random.seed(5)
     expected = random.random()
     random.seed(5)
@@ -76,13 +105,21 @@ def test_pellets_do_not_touch_the_global_random(wide_grid: Grid) -> None:
 
 
 def test_spawn_has_no_pellet(wide_grid: Grid) -> None:
-    """Neither kind of pellet starts on the spawn."""
+    """Neither kind of pellet starts on the spawn.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     pellets = Pellets(wide_grid, 500, 1)
     assert wide_grid.spawn not in pellets.pacgums | pellets.super_pacgums
 
 
 def test_eating_a_pacgum_gives_points(wide_grid: Grid) -> None:
-    """Reaching a pacgum removes it and adds its points."""
+    """Reaching a pacgum removes it and adds its points.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.steer(Direction.LEFT)
     assert level.update(TILE) == [Pellet.PACGUM]
@@ -93,7 +130,11 @@ def test_eating_a_pacgum_gives_points(wide_grid: Grid) -> None:
 def test_eating_a_super_pacgum_reports_the_power_up(
     wide_grid: Grid,
 ) -> None:
-    """A long update eats every pellet on the way, super-pacgum last."""
+    """A long update eats every pellet on the way, super-pacgum last.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.steer(Direction.LEFT)
     eaten = level.update(TILE * 4)
@@ -102,7 +143,11 @@ def test_eating_a_super_pacgum_reports_the_power_up(
 
 
 def test_empty_tile_gives_nothing(wide_grid: Grid) -> None:
-    """Crossing an already eaten tile does not change the score."""
+    """Crossing an already eaten tile does not change the score.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.steer(Direction.LEFT)
     level.update(TILE)
@@ -112,7 +157,11 @@ def test_empty_tile_gives_nothing(wide_grid: Grid) -> None:
 
 
 def test_last_pellet_clears_the_level(wide_grid: Grid) -> None:
-    """Eating the last pellet clears the level."""
+    """Eating the last pellet clears the level.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.pellets.pacgums = {(4, 1)}
     level.pellets.super_pacgums = set()
@@ -123,7 +172,11 @@ def test_last_pellet_clears_the_level(wide_grid: Grid) -> None:
 
 
 def test_super_pacgum_left_keeps_the_level_open(wide_grid: Grid) -> None:
-    """A single remaining super-pacgum means the level is not cleared."""
+    """A single remaining super-pacgum means the level is not cleared.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.pellets.pacgums = set()
     assert not level.cleared
@@ -132,7 +185,11 @@ def test_super_pacgum_left_keeps_the_level_open(wide_grid: Grid) -> None:
 def test_losing_a_life_sends_the_player_to_the_spawn(
     wide_grid: Grid,
 ) -> None:
-    """The level respawns the player, keeping score and pellets."""
+    """The level respawns the player, keeping score and pellets.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.steer(Direction.LEFT)
     level.update(TILE * 2)
@@ -153,7 +210,11 @@ def test_str_draws_the_real_first_level() -> None:
 
 
 def test_level_steers_its_player(wide_grid: Grid) -> None:
-    """Steering through the level moves its player."""
+    """Steering through the level moves its player.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.steer(Direction.RIGHT)
     level.update(TILE)
@@ -161,7 +222,11 @@ def test_level_steers_its_player(wide_grid: Grid) -> None:
 
 
 def test_elapsed_time_counts_updates(wide_grid: Grid) -> None:
-    """The level adds up the time it is updated for."""
+    """The level adds up the time it is updated for.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.update(0.5)
     level.update(0.25)
@@ -170,14 +235,22 @@ def test_elapsed_time_counts_updates(wide_grid: Grid) -> None:
 
 
 def test_remaining_time_stops_at_zero(wide_grid: Grid) -> None:
-    """Time left never goes negative."""
+    """Time left never goes negative.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.elapsed = 100
     assert level.remaining_time == 0.0
 
 
 def test_each_corner_holds_a_chasing_ghost(wide_grid: Grid) -> None:
-    """A level starts with four ghosts, one per corner, none edible."""
+    """A level starts with four ghosts, one per corner, none edible.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     assert {g.tile for g in level.ghosts} == set(wide_grid.corners)
     assert len(level.ghosts) == 4
@@ -206,7 +279,11 @@ def test_str_marks_the_ghosts() -> None:
 
 
 def eat_super_pacgum(level: Level) -> None:
-    """Put a super-pacgum next to the spawn and walk the player onto it."""
+    """Put a super-pacgum next to the spawn and walk the player onto it.
+
+    Args:
+        level: Level to act on.
+    """
     level.pellets.pacgums.clear()
     level.pellets.super_pacgums = {(4, 1)}
     level.steer(Direction.LEFT)
@@ -214,7 +291,11 @@ def eat_super_pacgum(level: Level) -> None:
 
 
 def test_super_pacgum_makes_every_ghost_edible(wide_grid: Grid) -> None:
-    """Eating a super-pacgum frightens all ghosts for the effect time."""
+    """Eating a super-pacgum frightens all ghosts for the effect time.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     eat_super_pacgum(level)
     assert all(g.mode is GhostMode.EDIBLE for g in level.ghosts)
@@ -222,7 +303,11 @@ def test_super_pacgum_makes_every_ghost_edible(wide_grid: Grid) -> None:
 
 
 def test_edible_effect_ends(wide_grid: Grid) -> None:
-    """When the time runs out the ghosts chase again."""
+    """When the time runs out the ghosts chase again.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     eat_super_pacgum(level)
     level.update(EDIBLE_TIME)
@@ -231,7 +316,11 @@ def test_edible_effect_ends(wide_grid: Grid) -> None:
 
 
 def test_second_super_pacgum_restarts_the_effect(wide_grid: Grid) -> None:
-    """Eating another one while edible resets the timer."""
+    """Eating another one while edible resets the timer.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     eat_super_pacgum(level)
     level.edible_time = 3.0
@@ -241,7 +330,11 @@ def test_second_super_pacgum_restarts_the_effect(wide_grid: Grid) -> None:
 
 
 def test_eating_an_edible_ghost_scores(wide_grid: Grid) -> None:
-    """Touching an edible ghost gives points and removes it."""
+    """Touching an edible ghost gives points and removes it.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     ghost = level.ghosts[0]
     ghost.frighten()
@@ -253,7 +346,11 @@ def test_eating_an_edible_ghost_scores(wide_grid: Grid) -> None:
 
 
 def test_touching_a_chasing_ghost_costs_a_life(wide_grid: Grid) -> None:
-    """The player loses a life; everyone goes back to their start."""
+    """The player loses a life; everyone goes back to their start.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.player.score = 120
     level.ghosts[0].tile = level.player.tile
@@ -265,7 +362,11 @@ def test_touching_a_chasing_ghost_costs_a_life(wide_grid: Grid) -> None:
 
 
 def test_last_life_ends_the_level(wide_grid: Grid) -> None:
-    """A touch on the last life leaves the player without lives."""
+    """A touch on the last life leaves the player without lives.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.player.lives = 1
     level.ghosts[0].tile = level.player.tile
@@ -274,7 +375,11 @@ def test_last_life_ends_the_level(wide_grid: Grid) -> None:
 
 
 def test_time_running_out_costs_a_life(wide_grid: Grid) -> None:
-    """At zero the player loses a life, goes home and the clock restarts."""
+    """At zero the player loses a life, goes home and the clock restarts.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.pellets.eat(next(iter(level.pellets.pacgums)))
     left = level.pellets.remaining
@@ -291,7 +396,11 @@ def test_time_running_out_costs_a_life(wide_grid: Grid) -> None:
 def test_time_running_out_on_the_last_life_ends_the_level(
     wide_grid: Grid,
 ) -> None:
-    """Running out of time with one life left leaves no lives."""
+    """Running out of time with one life left leaves no lives.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.player.lives = 1
     level.update(level.time_limit)
@@ -299,7 +408,11 @@ def test_time_running_out_on_the_last_life_ends_the_level(
 
 
 def test_ghost_touch_keeps_the_clock(wide_grid: Grid) -> None:
-    """Losing a life to a ghost does not restart the time."""
+    """Losing a life to a ghost does not restart the time.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.ghosts[0].tile = level.player.tile
     level.update(0.05)
@@ -308,7 +421,11 @@ def test_ghost_touch_keeps_the_clock(wide_grid: Grid) -> None:
 
 
 def test_invincible_player_survives_a_ghost_touch(wide_grid: Grid) -> None:
-    """Invincible: a chasing ghost's touch changes nothing."""
+    """Invincible: a chasing ghost's touch changes nothing.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.cheats.invincible = True
     level.ghosts[0].tile = level.player.tile
@@ -319,7 +436,11 @@ def test_invincible_player_survives_a_ghost_touch(wide_grid: Grid) -> None:
 
 
 def test_invincible_player_survives_the_time_limit(wide_grid: Grid) -> None:
-    """Invincible: at zero the clock restarts and no life is lost."""
+    """Invincible: at zero the clock restarts and no life is lost.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid)
     level.cheats.invincible = True
     level.player.lives = 1
@@ -329,7 +450,11 @@ def test_invincible_player_survives_the_time_limit(wide_grid: Grid) -> None:
 
 
 def test_invincible_player_still_eats_edible_ghosts(wide_grid: Grid) -> None:
-    """Invincible: an edible ghost is eaten for points as usual."""
+    """Invincible: an edible ghost is eaten for points as usual.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.cheats.invincible = True
     ghost = level.ghosts[0]
@@ -341,7 +466,11 @@ def test_invincible_player_still_eats_edible_ghosts(wide_grid: Grid) -> None:
 
 
 def test_frozen_ghosts_stay_put(wide_grid: Grid) -> None:
-    """Frozen ghosts: no ghost moves in a second of play."""
+    """Frozen ghosts: no ghost moves in a second of play.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.cheats.frozen = True
     before = [g.position for g in level.ghosts]
@@ -351,7 +480,11 @@ def test_frozen_ghosts_stay_put(wide_grid: Grid) -> None:
 
 
 def test_frozen_ghosts_walk_again_when_unfrozen(wide_grid: Grid) -> None:
-    """Unfreeze: ghosts resume from where they stopped."""
+    """Unfreeze: ghosts resume from where they stopped.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.cheats.frozen = True
     level.update(1.0)
@@ -362,7 +495,11 @@ def test_frozen_ghosts_walk_again_when_unfrozen(wide_grid: Grid) -> None:
 
 
 def test_frozen_ghost_still_touches_the_player(wide_grid: Grid) -> None:
-    """A frozen ghost on the player still costs a life."""
+    """A frozen ghost on the player still costs a life.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.cheats.frozen = True
     level.ghosts[0].tile = level.player.tile
@@ -371,7 +508,11 @@ def test_frozen_ghost_still_touches_the_player(wide_grid: Grid) -> None:
 
 
 def test_frozen_eaten_ghost_does_not_respawn(wide_grid: Grid) -> None:
-    """Frozen: an eaten ghost's wait does not run down."""
+    """Frozen: an eaten ghost's wait does not run down.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     level = make_level(wide_grid, ghosts=True)
     level.cheats.frozen = True
     ghost = level.ghosts[0]

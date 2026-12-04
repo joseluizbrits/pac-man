@@ -25,14 +25,22 @@ CONFIG = GameConfig(
 
 
 def clear(game: Game) -> None:
-    """Eat every pellet of the current level and update once."""
+    """Eat every pellet of the current level and update once.
+
+    Args:
+        game: Game to act on.
+    """
     game.level.pellets.pacgums.clear()
     game.level.pellets.super_pacgums.clear()
     game.update(0.01)
 
 
 def next_level(game: Game) -> None:
-    """Clear the level and wait out the pause."""
+    """Clear the level and wait out the pause.
+
+    Args:
+        game: Game to act on.
+    """
     clear(game)
     game.update(CLEAR_DELAY)
 
@@ -123,7 +131,11 @@ def test_clearing_the_last_level_wins() -> None:
 
 @pytest.mark.parametrize("passed", [0, 2])
 def test_last_life_loses_on_any_level(passed: int) -> None:
-    """Losing the last life ends the game on the current level."""
+    """Losing the last life ends the game on the current level.
+
+    Args:
+        passed: Number of levels cleared before losing.
+    """
     game = Game(CONFIG, random.Random(1))
     for _ in range(passed):
         next_level(game)
@@ -153,7 +165,11 @@ def test_turning_cheats_off_restores_the_speed() -> None:
 
 
 def test_speed_boost_doubles_the_distance(wide_grid: Grid) -> None:
-    """Faster player: twice the tiles in the same time."""
+    """Faster player: twice the tiles in the same time.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     walked = []
     for fast in (False, True):
         game = Game(CONFIG, random.Random(0))

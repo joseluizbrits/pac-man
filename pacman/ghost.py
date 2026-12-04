@@ -33,7 +33,16 @@ class Personality(Protocol):
     def target(
         self, ghost: "Ghost", player: Player, grid: Grid
     ) -> Position | None:
-        """Return the tile to head for, or None to wander at random."""
+        """Return the tile to head for, or None to wander at random.
+
+        Args:
+            ghost: Ghost choosing its way.
+            player: Player being chased.
+            grid: Grid of the level.
+
+        Returns:
+            The tile to get closer to, or None to pick an exit at random.
+        """
 
 
 class Hunter:
@@ -42,7 +51,16 @@ class Hunter:
     def target(
         self, ghost: "Ghost", player: Player, grid: Grid
     ) -> Position | None:
-        """Return the player's tile."""
+        """Return the player's tile.
+
+        Args:
+            ghost: Ghost choosing its way.
+            player: Player being chased.
+            grid: Grid of the level.
+
+        Returns:
+            The tile the player is on.
+        """
         return player.tile
 
 
@@ -52,7 +70,17 @@ class Ambusher:
     def target(
         self, ghost: "Ghost", player: Player, grid: Grid
     ) -> Position | None:
-        """Return the last free tile within AMBUSH_AHEAD of the player."""
+        """Return the last free tile within AMBUSH_AHEAD of the player.
+
+        Args:
+            ghost: Ghost choosing its way.
+            player: Player being chased.
+            grid: Grid of the level.
+
+        Returns:
+            The tile up to AMBUSH_AHEAD steps ahead of the player, before any
+            wall.
+        """
         tile = player.tile
         for _ in range(AMBUSH_AHEAD):
             ahead = neighbor(tile, player.facing)
@@ -68,7 +96,16 @@ class Wanderer:
     def target(
         self, ghost: "Ghost", player: Player, grid: Grid
     ) -> Position | None:
-        """Return None: there is no target."""
+        """Return None: there is no target.
+
+        Args:
+            ghost: Ghost choosing its way.
+            player: Player being chased.
+            grid: Grid of the level.
+
+        Returns:
+            None, so the ghost picks exits at random.
+        """
         return None
 
 
@@ -78,7 +115,17 @@ class Shy:
     def target(
         self, ghost: "Ghost", player: Player, grid: Grid
     ) -> Position | None:
-        """Return the player's tile when far, the ghost's home when near."""
+        """Return the player's tile when far, the ghost's home when near.
+
+        Args:
+            ghost: Ghost choosing its way.
+            player: Player being chased.
+            grid: Grid of the level.
+
+        Returns:
+            The player's tile beyond SHY_RADIUS steps, the ghost's home corner
+            otherwise.
+        """
         if grid.distances(player.tile)[ghost.tile] > SHY_RADIUS:
             return player.tile
         return ghost.home
@@ -88,7 +135,12 @@ class Ghost:
     """A ghost moving through the corridors from its home corner."""
 
     def __init__(self, home: Position, personality: Personality) -> None:
-        """Stand still at home, ready to chase."""
+        """Stand still at home, ready to chase.
+
+        Args:
+            home: Corner tile the ghost starts from and respawns on.
+            personality: How the ghost picks its target while chasing.
+        """
         self.home = home
         self.personality = personality
         self.mode = GhostMode.CHASE
@@ -118,7 +170,14 @@ class Ghost:
         return GHOST_SPEED
 
     def touches(self, position: tuple[float, float]) -> bool:
-        """Tell whether the ghost is close enough to a point to touch it."""
+        """Tell whether the ghost is close enough to a point to touch it.
+
+        Args:
+            position: Point in fractional tiles, usually the player's.
+
+        Returns:
+            True when the ghost is in play and nearer than TOUCH_DISTANCE.
+        """
         return self.in_play and (
             math.dist(self.position, position) < TOUCH_DISTANCE)
 
@@ -155,7 +214,14 @@ class Ghost:
     def update(
         self, dt: float, grid: Grid, player: Player, rng: random.Random
     ) -> None:
-        """Move for dt seconds, or wait to respawn if eaten."""
+        """Move for dt seconds, or wait to respawn if eaten.
+
+        Args:
+            dt: Time to move for, in seconds.
+            grid: Grid of the level.
+            player: Player being chased or fled.
+            rng: Source of the random choices.
+        """
         if self.mode is GhostMode.EATEN:
             self._wait -= dt
             if self._wait <= 0:
@@ -178,7 +244,16 @@ class Ghost:
     def _choose(
         self, grid: Grid, player: Player, rng: random.Random
     ) -> Direction | None:
-        """At a tile center, pick the exit that suits the current mode."""
+        """At a tile center, pick the exit that suits the current mode.
+
+        Args:
+            grid: Grid of the level.
+            player: Player being chased or fled.
+            rng: Source of the random choices.
+
+        Returns:
+            The direction to take, or None when there is no exit at all.
+        """
         exits = self._exits(grid)
         if len(exits) <= 1:
             return exits[0] if exits else None
@@ -192,7 +267,16 @@ class Ghost:
         return min(exits, key=lambda d: near[neighbor(self.tile, d)])
 
     def _exits(self, grid: Grid) -> list[Direction]:
-        """List the open directions, not back where it came from."""
+        """List the open directions, not back where it came from.
+
+        Turning back is allowed only at a dead end.
+
+        Args:
+            grid: Grid of the level.
+
+        Returns:
+            The open directions, in a fixed order.
+        """
         back = self.direction.opposite if self.direction else None
         exits = [d for d in _ORDER if d is not back
                  and not grid.is_wall(neighbor(self.tile, d))]

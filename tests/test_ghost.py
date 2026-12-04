@@ -32,14 +32,31 @@ def ghost_at(
     personality: Personality | None = None,
     direction: Direction | None = None,
 ) -> Ghost:
-    """Build a ghost standing on a tile, heading in a direction."""
+    """Build a ghost standing on a tile, heading in a direction.
+
+    Args:
+        tile: Tile to stand on.
+        personality: How the ghost chases; Hunter when None.
+        direction: Direction it is heading; None to stand still.
+
+    Returns:
+        The ghost.
+    """
     ghost = Ghost(tile, personality or Hunter())
     ghost.direction = direction
     return ghost
 
 
 def player_at(tile: Position, facing: Direction = RIGHT) -> Player:
-    """Build a player standing on a tile."""
+    """Build a player standing on a tile.
+
+    Args:
+        tile: Tile to stand on.
+        facing: Direction the player faces.
+
+    Returns:
+        The player, with three lives.
+    """
     player = Player(3, tile)
     player.facing = facing
     return player
@@ -47,7 +64,15 @@ def player_at(tile: Position, facing: Direction = RIGHT) -> Player:
 
 def walk(ghost: Ghost, grid: Grid, player: Player, seconds: float,
          seed: int = 1) -> None:
-    """Move a ghost for some seconds in fixed steps."""
+    """Move a ghost for some seconds in fixed steps.
+
+    Args:
+        ghost: Ghost to move.
+        grid: Grid of the level.
+        player: Player being chased.
+        seconds: Time to walk for.
+        seed: Seed of the ghost's random choices.
+    """
     rng = random.Random(seed)
     for _ in range(round(seconds / STEP)):
         ghost.update(STEP, grid, player, rng)
@@ -55,7 +80,14 @@ def walk(ghost: Ghost, grid: Grid, player: Player, seconds: float,
 
 @pytest.fixture
 def dead_end_grid(grid_from: Callable[[list[str]], Grid]) -> Grid:
-    """Return a grid whose tile (3, 4) is a dead end."""
+    """Return a grid whose tile (3, 4) is a dead end.
+
+    Args:
+        grid_from: Builder of grids from text rows.
+
+    Returns:
+        The grid.
+    """
     return grid_from([
         "#########",
         "#.......#",
@@ -91,21 +123,33 @@ def test_ghosts_never_enter_walls() -> None:
 
 
 def test_ghost_does_not_turn_back_at_a_crossing(wide_grid: Grid) -> None:
-    """At a crossing the way it came from is not taken."""
+    """At a crossing the way it came from is not taken.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = ghost_at((5, 1), Hunter(), RIGHT)
     ghost.update(STEP, wide_grid, player_at((1, 1)), random.Random(1))
     assert ghost.direction is not LEFT
 
 
 def test_ghost_turns_back_in_a_dead_end(dead_end_grid: Grid) -> None:
-    """When the only exit is the way it came, it takes it."""
+    """When the only exit is the way it came, it takes it.
+
+    Args:
+        dead_end_grid: Grid whose tile (3, 4) is a dead end.
+    """
     ghost = ghost_at((3, 4), Hunter(), DOWN)
     ghost.update(STEP, dead_end_grid, player_at((1, 1)), random.Random(1))
     assert ghost.direction is UP
 
 
 def test_ghost_is_slower_than_the_player(wide_grid: Grid) -> None:
-    """Over one second the ghost covers less ground than the player."""
+    """Over one second the ghost covers less ground than the player.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     assert GHOST_SPEED < PLAYER_SPEED
     ghost = ghost_at((1, 1), Hunter())
     walk(ghost, wide_grid, player_at((9, 1)), 1)
@@ -118,7 +162,11 @@ def test_ghost_is_slower_than_the_player(wide_grid: Grid) -> None:
 
 
 def test_touch_when_crossing_head_on(wide_grid: Grid) -> None:
-    """Walking towards each other, the touch comes before they cross."""
+    """Walking towards each other, the touch comes before they cross.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = ghost_at((9, 1), Hunter(), LEFT)
     player = player_at((1, 1))
     player.steer(RIGHT)
@@ -147,7 +195,11 @@ def test_eaten_ghost_never_touches() -> None:
 
 
 def test_hunter_targets_the_player(wide_grid: Grid) -> None:
-    """The hunter wants the player's tile and takes the short way."""
+    """The hunter wants the player's tile and takes the short way.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     player = player_at((5, 3))
     ghost = ghost_at((5, 1), Hunter())
     assert Hunter().target(ghost, player, wide_grid) == (5, 3)
@@ -156,7 +208,11 @@ def test_hunter_targets_the_player(wide_grid: Grid) -> None:
 
 
 def test_ambusher_aims_ahead_of_the_player(wide_grid: Grid) -> None:
-    """The target is four tiles ahead of where the player faces."""
+    """The target is four tiles ahead of where the player faces.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     player = player_at((1, 3), RIGHT)
     ghost = ghost_at((5, 1), Ambusher())
     assert Ambusher().target(ghost, player, wide_grid) == (1 + AMBUSH_AHEAD, 3)
@@ -165,7 +221,11 @@ def test_ambusher_aims_ahead_of_the_player(wide_grid: Grid) -> None:
 
 
 def test_ambusher_stops_before_a_wall(wide_grid: Grid) -> None:
-    """With a wall closer than four tiles, it aims at the last free tile."""
+    """With a wall closer than four tiles, it aims at the last free tile.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ambusher = Ambusher()
     ghost = ghost_at((5, 1), ambusher)
     assert ambusher.target(ghost, player_at((8, 1), RIGHT), wide_grid) == (
@@ -174,21 +234,33 @@ def test_ambusher_stops_before_a_wall(wide_grid: Grid) -> None:
 
 
 def test_shy_ghost_retreats_when_close(wide_grid: Grid) -> None:
-    """Eight tiles or less from the player, it heads for its home."""
+    """Eight tiles or less from the player, it heads for its home.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = Ghost((1, 3), Shy())
     ghost.tile = (9, 1)
     assert Shy().target(ghost, player_at((1, 1)), wide_grid) == (1, 3)
 
 
 def test_shy_ghost_chases_when_far(wide_grid: Grid) -> None:
-    """More than eight tiles away, it heads for the player."""
+    """More than eight tiles away, it heads for the player.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = Ghost((1, 3), Shy())
     ghost.tile = (9, 3)
     assert Shy().target(ghost, player_at((1, 1)), wide_grid) == (1, 1)
 
 
 def test_wanderer_repeats_with_the_same_random(wide_grid: Grid) -> None:
-    """Two wanderers fed the same random numbers end on the same tile."""
+    """Two wanderers fed the same random numbers end on the same tile.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     player = player_at((1, 1))
     ends = []
     for _ in range(2):
@@ -199,7 +271,11 @@ def test_wanderer_repeats_with_the_same_random(wide_grid: Grid) -> None:
 
 
 def test_edible_ghost_is_slower(wide_grid: Grid) -> None:
-    """Becoming edible lowers the speed."""
+    """Becoming edible lowers the speed.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = ghost_at((5, 1))
     ghost.frighten()
     assert ghost.mode is GhostMode.EDIBLE
@@ -217,7 +293,11 @@ def test_frighten_turns_around_between_tiles() -> None:
 
 
 def test_edible_ghost_runs_away(wide_grid: Grid) -> None:
-    """At a crossing it takes the exit farthest from the player."""
+    """At a crossing it takes the exit farthest from the player.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = ghost_at((5, 1))
     ghost.frighten()
     player = player_at((2, 1))
@@ -237,7 +317,11 @@ def test_calm_makes_a_ghost_chase_again() -> None:
 
 
 def test_eaten_ghost_waits_then_respawns(wide_grid: Grid) -> None:
-    """Out of play for the delay, then back home, chasing."""
+    """Out of play for the delay, then back home, chasing.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     ghost = ghost_at((1, 1))
     ghost.tile = (5, 1)
     ghost.frighten()

@@ -40,7 +40,12 @@ class Layout:
     """Where the grid goes on the window: biggest square tiles that fit."""
 
     def __init__(self, grid_width: int, grid_height: int) -> None:
-        """Pick the tile size and center the grid below the HUD."""
+        """Pick the tile size and center the grid below the HUD.
+
+        Args:
+            grid_width: Width of the grid in tiles.
+            grid_height: Height of the grid in tiles.
+        """
         area_height = WINDOW_HEIGHT - HUD_HEIGHT
         self.tile = min(WINDOW_WIDTH // grid_width,
                         area_height // grid_height)
@@ -48,20 +53,45 @@ class Layout:
         self.top = HUD_HEIGHT + (area_height - grid_height * self.tile) // 2
 
     def pixel(self, x: float, y: float) -> tuple[int, int]:
-        """Return the window pixel of a tile-space point's top-left."""
+        """Return the window pixel of a tile-space point's top-left.
+
+        Args:
+            x: Column in fractional tiles.
+            y: Row in fractional tiles.
+
+        Returns:
+            The window column and row of that point.
+        """
         return (self.left + round(x * self.tile),
                 self.top + round(y * self.tile))
 
 
 def format_time(seconds: float) -> str:
-    """Format seconds as MM:SS, rounding partial seconds up."""
+    """Format seconds as MM:SS, rounding partial seconds up.
+
+    Args:
+        seconds: Time left, never negative.
+
+    Returns:
+        The time as MM:SS.
+    """
     whole = math.ceil(seconds)
     return f"{whole // 60:02d}:{whole % 60:02d}"
 
 
 def _disc(size: int, radius: float, color: Color,
           facing: Direction | None = None) -> Image:
-    """Draw a round sprite, with a mouth opening towards facing if given."""
+    """Draw a round sprite, with a mouth opening towards facing if given.
+
+    Args:
+        size: Side of the square image in pixels.
+        radius: Radius of the disc in pixels.
+        color: Color of the disc.
+        facing: Direction of the mouth; None for a full disc.
+
+    Returns:
+        The sprite.
+    """
     image = Image(size, size)
     center = size / 2
     for x in range(size):
@@ -79,7 +109,15 @@ def _disc(size: int, radius: float, color: Color,
 
 
 def _ghost(size: int, color: Color) -> Image:
-    """Draw a ghost: round head, wavy skirt and two eyes."""
+    """Draw a ghost: round head, wavy skirt and two eyes.
+
+    Args:
+        size: Side of the square image in pixels.
+        color: Body color.
+
+    Returns:
+        The sprite.
+    """
     image = Image(size, size)
     center, radius = size / 2, size * 0.46
     for x in range(size):
@@ -100,7 +138,12 @@ class Renderer:
     """Draws a level's maze, pellets, player and ghosts."""
 
     def __init__(self, window: Window, grid: Grid) -> None:
-        """Prepare the maze image and the sprites once for a grid."""
+        """Prepare the maze image and the sprites once for a grid.
+
+        Args:
+            window: Window to draw on.
+            grid: Grid of the level to draw.
+        """
         self._window = window
         self._layout = Layout(grid.width, grid.height)
         size = self._layout.tile
@@ -115,7 +158,14 @@ class Renderer:
         self._blink = _ghost(size, _BLINK)
 
     def _build_maze(self, grid: Grid) -> Image:
-        """Return an image with the walls of the grid."""
+        """Return an image with the walls of the grid.
+
+        Args:
+            grid: Grid of the level.
+
+        Returns:
+            The walls drawn at the layout's tile size.
+        """
         size = self._layout.tile
         maze = Image(grid.width * size, grid.height * size)
         for x in range(grid.width):
@@ -125,7 +175,11 @@ class Renderer:
         return maze
 
     def draw(self, level: Level) -> None:
-        """Draw one frame of the level on a cleared window."""
+        """Draw one frame of the level on a cleared window.
+
+        Args:
+            level: Level to draw.
+        """
         layout = self._layout
         self._window.put_image(self._maze, layout.left, layout.top)
         for tile in level.pellets.pacgums:
@@ -141,7 +195,15 @@ class Renderer:
                 self._window.put_image(sprite, *layout.pixel(*ghost.position))
 
     def _ghost_sprite(self, level: Level, index: int) -> Image:
-        """Pick a ghost's sprite: its color, or the edible one."""
+        """Pick a ghost's sprite: its color, or the edible one.
+
+        Args:
+            level: Level the ghost is in, for the edible time left.
+            index: Position of the ghost in the level's list.
+
+        Returns:
+            The sprite, blinking near the end of the edible time.
+        """
         if level.ghosts[index].mode is not GhostMode.EDIBLE:
             return self._ghosts[index]
         ending = level.edible_time <= _BLINK_TIME
@@ -150,7 +212,12 @@ class Renderer:
         return self._edible
 
     def _put(self, sprite: Image, tile: Position) -> None:
-        """Draw a sprite on a tile."""
+        """Draw a sprite on a tile.
+
+        Args:
+            sprite: Image to draw.
+            tile: Tile to draw it on.
+        """
         self._window.put_image(sprite, *self._layout.pixel(*tile))
 
 
@@ -158,19 +225,34 @@ class Hud:
     """Draws the status strip above the maze."""
 
     def __init__(self, window: Window) -> None:
-        """Keep the window to draw on."""
+        """Keep the window to draw on.
+
+        Args:
+            window: Window to draw on.
+        """
         self._window = window
 
     def draw(
         self, score: int, lives: int, number: int, seconds: float
     ) -> None:
-        """Write score, lives, level number and time left."""
+        """Write score, lives, level number and time left.
+
+        Args:
+            score: Current score.
+            lives: Lives left.
+            number: Number of the current level, from 1.
+            seconds: Time left in the level.
+        """
         text = (f"SCORE {score:06d}   LIVES {lives}   LEVEL {number}"
                 f"   TIME {format_time(seconds)}")
         self._window.put_text(text, 16, 14, _TEXT)
 
     def draw_cheats(self, labels: list[str]) -> None:
-        """Write CHEATS and the active effects on the right of the strip."""
+        """Write CHEATS and the active effects on the right of the strip.
+
+        Args:
+            labels: Names of the active effects.
+        """
         text = " ".join(["CHEATS", *labels])
         self._window.put_text(text, _CHEAT_LEFT, 14, _CHEAT)
 
@@ -187,7 +269,12 @@ class Hud:
         self._message("YOU WIN", _VICTORY_TEXT_WIDTH)
 
     def _message(self, text: str, text_width: int) -> None:
-        """Write a text on a black box in the middle of the window."""
+        """Write a text on a black box in the middle of the window.
+
+        Args:
+            text: Message to write.
+            text_width: Measured width of the text in pixels, to center it.
+        """
         width, height = _MESSAGE_BOX
         left = (WINDOW_WIDTH - width) // 2
         top = (WINDOW_HEIGHT - height) // 2

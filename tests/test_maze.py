@@ -15,7 +15,15 @@ EAST, SOUTH, WEST, NORTH = 2, 4, 8, 1
 
 
 def open_cells(width: int, height: int) -> list[list[int]]:
-    """Build a maze with every inner wall removed and the border closed."""
+    """Build a maze with every inner wall removed and the border closed.
+
+    Args:
+        width: Width in cells.
+        height: Height in cells.
+
+    Returns:
+        The wall bitmask of each cell.
+    """
     cells = []
     for y in range(height):
         row = []
@@ -31,7 +39,14 @@ def open_cells(width: int, height: int) -> list[list[int]]:
 
 
 def grid_of(cells: list[list[int]]) -> Grid:
-    """Convert hand-written cells into a grid through the adapter."""
+    """Convert hand-written cells into a grid through the adapter.
+
+    Args:
+        cells: Wall bitmask of each cell.
+
+    Returns:
+        The grid.
+    """
     height, width = len(cells), len(cells[0])
     return Grid(maze._open_tiles(cells), 2 * width + 1, 2 * height + 1)
 
@@ -56,7 +71,14 @@ class FakeGenerator:
 
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> type[FakeGenerator]:
-    """Replace the package generator with a controllable fake."""
+    """Replace the package generator with a controllable fake.
+
+    Args:
+        monkeypatch: Pytest helper that patches attributes for this test.
+
+    Returns:
+        The fake class, with no calls recorded yet.
+    """
     FakeGenerator.calls = []
     FakeGenerator.output = ""
     FakeGenerator.error = None
@@ -171,7 +193,11 @@ def test_str_marks_spawn_and_corners() -> None:
 def test_generator_receives_size_seed_and_not_perfect(
     fake: type[FakeGenerator],
 ) -> None:
-    """The package is called with the level size, seed and perfect=False."""
+    """The package is called with the level size, seed and perfect=False.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+    """
     generate_grid(LevelConfig(14, 10), 42)
     assert fake.calls == [{"size": (14, 10), "perfect": False, "seed": 42}]
 
@@ -181,7 +207,13 @@ def test_package_output_becomes_a_warning(
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Text printed by the package is logged and kept off stdout."""
+    """Text printed by the package is logged and kept off stdout.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+        caplog: Captured log records.
+        capsys: Captured standard output and error.
+    """
     fake.output = "maze is too small\n"
     caplog.set_level(logging.WARNING, logger="pacman.maze")
     generate_grid(LevelConfig(14, 10), 1)
@@ -190,7 +222,11 @@ def test_package_output_becomes_a_warning(
 
 
 def test_global_random_state_is_preserved(fake: type[FakeGenerator]) -> None:
-    """The package seeding the global generator does not leak out."""
+    """The package seeding the global generator does not leak out.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+    """
     random.seed(123)
     expected = random.random()
     random.seed(123)
@@ -201,7 +237,11 @@ def test_global_random_state_is_preserved(fake: type[FakeGenerator]) -> None:
 def test_random_state_is_restored_after_failure(
     fake: type[FakeGenerator],
 ) -> None:
-    """The global state is restored even when the package raises."""
+    """The global state is restored even when the package raises.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+    """
     fake.error = RuntimeError("boom")
     random.seed(123)
     expected = random.random()
@@ -214,7 +254,11 @@ def test_random_state_is_restored_after_failure(
 def test_package_exception_cites_size_and_seed(
     fake: type[FakeGenerator],
 ) -> None:
-    """A failure in the package becomes a MazeError naming the level."""
+    """A failure in the package becomes a MazeError naming the level.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+    """
     fake.error = IndexError("list assignment index out of range")
     with pytest.raises(MazeError) as error:
         generate_grid(LevelConfig(21, 15), 42)
@@ -233,14 +277,23 @@ def test_package_exception_cites_size_and_seed(
 def test_malformed_maze_data_is_an_error(
     fake: type[FakeGenerator], cells: Any
 ) -> None:
-    """Wrong shapes and values are rejected."""
+    """Wrong shapes and values are rejected.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+        cells: Malformed maze returned by the fake.
+    """
     fake.cells = cells
     with pytest.raises(MazeError, match="maze generation failed"):
         generate_grid(LevelConfig(14, 10), 1)
 
 
 def test_all_closed_cells_are_an_error(fake: type[FakeGenerator]) -> None:
-    """A package that returns only closed cells gives no playable area."""
+    """A package that returns only closed cells gives no playable area.
+
+    Args:
+        fake: Fake generator class standing in for the package.
+    """
     fake.cells = [[15] * 14] * 10
     with pytest.raises(MazeError, match="no playable area"):
         generate_grid(LevelConfig(14, 10), 1)
@@ -278,7 +331,11 @@ def test_real_package_failure_is_clean() -> None:
 
 
 def test_distances_follow_the_corridors(wide_grid: Grid) -> None:
-    """Distance goes around walls, not through them."""
+    """Distance goes around walls, not through them.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     found = wide_grid.distances((1, 1))
     assert found[(1, 1)] == 0
     assert found[(1, 3)] == 2
@@ -287,7 +344,11 @@ def test_distances_follow_the_corridors(wide_grid: Grid) -> None:
 
 
 def test_distances_leave_walls_out(wide_grid: Grid) -> None:
-    """Only floor tiles appear in the result."""
+    """Only floor tiles appear in the result.
+
+    Args:
+        wide_grid: 11x5 test grid with two linked corridors.
+    """
     found = wide_grid.distances((1, 1))
     assert set(found) == set(wide_grid.floor)
     assert (0, 0) not in found

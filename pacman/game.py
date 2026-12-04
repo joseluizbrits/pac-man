@@ -25,7 +25,12 @@ class Game:
     """The levels of one game, played in order by a single player."""
 
     def __init__(self, config: GameConfig, rng: random.Random) -> None:
-        """Start level 1 with the configured seed."""
+        """Start level 1 with the configured seed.
+
+        Args:
+            config: Validated game settings.
+            rng: Source of the seeds of the levels after the first.
+        """
         self._config = config
         self._rng = rng
         self.player = Player(config.lives, (0, 0))
@@ -42,7 +47,11 @@ class Game:
         return self.phase in (Phase.WON, Phase.LOST)
 
     def steer(self, direction: Direction) -> None:
-        """Pass a requested direction to the level, only while playing."""
+        """Pass a requested direction to the level, only while playing.
+
+        Args:
+            direction: Direction the player asked for.
+        """
         if self.phase is Phase.PLAYING:
             self.level.steer(direction)
 
@@ -76,7 +85,11 @@ class Game:
             self._check_level()
 
     def update(self, dt: float) -> None:
-        """Advance the level, or count down to the next one."""
+        """Advance the level, or count down to the next one.
+
+        Args:
+            dt: Time elapsed since the last update, in seconds.
+        """
         if self.phase is Phase.PLAYING:
             self.level.update(dt)
             self._check_level()
@@ -99,7 +112,11 @@ class Game:
             self._wait = CLEAR_DELAY
 
     def _start(self, seed: int) -> None:
-        """Build the next level's maze and begin playing it."""
+        """Build the next level's maze and begin playing it.
+
+        Args:
+            seed: Seed of the new level's maze.
+        """
         self.number += 1
         self.seed = seed
         grid = generate_grid(self._config.levels[self.number - 1], seed)

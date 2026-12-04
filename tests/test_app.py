@@ -31,20 +31,35 @@ CONFIG = GameConfig(
 
 @pytest.fixture
 def window() -> Iterator[Window]:
-    """Open a dummy-driver window the size of the game window."""
+    """Open a dummy-driver window the size of the game window.
+
+    Yields:
+        The open window, closed after the test.
+    """
     with Window(WINDOW_WIDTH, WINDOW_HEIGHT, "test") as opened:
         yield opened
 
 
 @pytest.fixture
 def session(tmp_path: Path) -> Session:
-    """Return a session with an empty table saved under tmp_path."""
+    """Return a session with an empty table saved under tmp_path.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+
+    Returns:
+        The session.
+    """
     return Session(CONFIG, random.Random(0), HighscoreTable(),
                    tmp_path / "highscores.json")
 
 
 def press(key: int) -> None:
-    """Queue a key press event."""
+    """Queue a key press event.
+
+    Args:
+        key: pygame key code.
+    """
     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
 
 
@@ -55,7 +70,12 @@ def close() -> None:
 
 def frames(monkeypatch: pytest.MonkeyPatch,
            *between: Callable[[], None]) -> None:
-    """Run each action after one frame, then close the window."""
+    """Run each action after one frame, then close the window.
+
+    Args:
+        monkeypatch: Pytest helper that patches attributes for this test.
+        *between: Actions to run, one after each frame.
+    """
     actions = [*between, close]
     monkeypatch.setattr(time, "sleep", lambda _: actions.pop(0)())
 
@@ -63,7 +83,13 @@ def frames(monkeypatch: pytest.MonkeyPatch,
 def test_start_shows_the_main_menu(
     window: Window, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Start: the first frame is the main menu, title in yellow."""
+    """Start: the first frame is the main menu, title in yellow.
+
+    Args:
+        window: Open test window.
+        session: Session with an empty highscore table.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     loop = app.App(window, MainMenu(session))
     frames(monkeypatch)
     loop.run()
@@ -76,7 +102,13 @@ def test_start_shows_the_main_menu(
 def test_close_the_window_in_a_game(
     window: Window, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Close the window: the loop ends in the middle of a game."""
+    """Close the window: the loop ends in the middle of a game.
+
+    Args:
+        window: Open test window.
+        session: Session with an empty highscore table.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     loop = app.App(window, MainMenu(session))
     frames(monkeypatch, lambda: press(pygame.K_RETURN))
     loop.run()
@@ -87,7 +119,13 @@ def test_close_the_window_in_a_game(
 def test_escape_in_a_game_pauses(
     window: Window, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Escape key in a game: the pause menu, and the loop goes on."""
+    """Escape key in a game: the pause menu, and the loop goes on.
+
+    Args:
+        window: Open test window.
+        session: Session with an empty highscore table.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     loop = app.App(window, MainMenu(session))
     frames(monkeypatch, lambda: press(pygame.K_RETURN),
            lambda: press(pygame.K_ESCAPE), lambda: None)
@@ -98,7 +136,13 @@ def test_escape_in_a_game_pauses(
 def test_exit_from_the_menu_ends_the_loop(
     window: Window, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Esc on the main menu ends the loop before the window closes."""
+    """Esc on the main menu ends the loop before the window closes.
+
+    Args:
+        window: Open test window.
+        session: Session with an empty highscore table.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     loop = app.App(window, MainMenu(session))
     press(pygame.K_ESCAPE)
     monkeypatch.setattr(time, "sleep", lambda _: pytest.fail("no frame"))
@@ -108,7 +152,12 @@ def test_exit_from_the_menu_ends_the_loop(
 def test_run_reads_earlier_scores(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Scores from an earlier run: the menu's table holds them."""
+    """Scores from an earlier run: the menu's table holds them.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     config = tmp_path / "config.json"
     config.write_text("{}")
     (tmp_path / "highscores.json").write_text(
@@ -124,7 +173,13 @@ def test_run_reads_earlier_scores(
 def test_saved_at_the_end_of_a_game(
     window: Window, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Saved at the end of a game: the file has the name after closing."""
+    """Saved at the end of a game: the file has the name after closing.
+
+    Args:
+        window: Open test window.
+        session: Session with an empty highscore table.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     play = MainMenu(session).press("return")
     assert isinstance(play, PlayScreen)
     play.game.player.score = 1300
@@ -148,7 +203,12 @@ def test_saved_at_the_end_of_a_game(
 def test_run_stops_on_a_missing_display(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With no usable video driver, run raises pygame.error for the CLI."""
+    """With no usable video driver, run raises pygame.error for the CLI.
+
+    Args:
+        tmp_path: Temporary directory for this test.
+        monkeypatch: Pytest helper that patches attributes for this test.
+    """
     config = tmp_path / "config.json"
     config.write_text("{}")
     monkeypatch.setenv("SDL_VIDEODRIVER", "no-such-driver")

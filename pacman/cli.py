@@ -12,7 +12,14 @@ EXIT_INTERRUPTED = 130
 
 
 def main(argv: list[str]) -> int:
-    """Validate the arguments, run the game and return the exit code."""
+    """Validate the arguments, run the game and return the exit code.
+
+    Args:
+        argv: Command-line arguments, without the program name.
+
+    Returns:
+        0 on success, 1 on any error, 130 when interrupted with Ctrl+C.
+    """
     _configure_logging()
     if len(argv) != 1:
         return _fail(USAGE)
@@ -31,7 +38,14 @@ def _configure_logging() -> None:
 
 
 def _run(config_path: Path) -> int:
-    """Run the game, mapping any failure to an exit code without traceback."""
+    """Run the game, mapping any failure to an exit code without traceback.
+
+    Args:
+        config_path: Existing configuration file.
+
+    Returns:
+        0 on success, 1 on any error, 130 when interrupted with Ctrl+C.
+    """
     try:
         app.run(config_path)
     except KeyboardInterrupt:
@@ -42,6 +56,13 @@ def _run(config_path: Path) -> int:
 
 
 def _fail(message: str) -> int:
-    """Print the message to stderr and return the failure exit code."""
+    """Print the message to stderr and return the failure exit code.
+
+    Args:
+        message: Line to print.
+
+    Returns:
+        The failure exit code, 1.
+    """
     print(message, file=sys.stderr)
     return EXIT_FAILURE
