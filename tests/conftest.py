@@ -1,10 +1,13 @@
 """Shared test fixtures."""
 
+import os
 from collections.abc import Callable
 
 import pytest
 
 from pacman.maze import Grid
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
 GridFactory = Callable[[list[str]], Grid]
 
