@@ -55,10 +55,13 @@ def centre(layout: Layout, x: float, y: float) -> tuple[int, int]:
     return left + layout.tile // 2, top + layout.tile // 2
 
 
-def make_level(grid: Grid) -> Level:
-    """Build a level on a grid with the test configuration."""
+def make_level(grid: Grid, ghosts: bool = False) -> Level:
+    """Build a level on a grid, without ghosts unless asked."""
     config = dataclasses.replace(CONFIG)
-    return Level(grid, Player(config.lives, grid.spawn), config, 7)
+    level = Level(grid, Player(config.lives, grid.spawn), config, 7)
+    if not ghosts:
+        level.ghosts.clear()
+    return level
 
 
 def drawn(window: Window, level: Level) -> Layout:
@@ -181,6 +184,76 @@ def test_cleared_message_covers_the_middle(window: Window) -> None:
     """The cleared message lights pixels near the window center."""
     window.clear()
     Hud(window).draw_cleared()
+    middle_y = WINDOW_HEIGHT // 2
+    assert any(pixel(window, x, y) != BLACK
+               for x in range(400, 620) for y in range(middle_y - 10,
+                                                       middle_y + 10))
+
+
+def ghost_colors(window: Window, level: Level) -> list[tuple[int, int, int]]:
+    """Draw a frame and read one body pixel of each ghost."""
+    layout = drawn(window, level)
+    colors = []
+    for ghost in level.ghosts:
+        left, top = layout.pixel(*ghost.position)
+        probe = (left + layout.tile // 2, top + layout.tile * 65 // 100)
+        colors.append(pixel(window, *probe))
+    return colors
+
+
+def ghost_level(wide_grid: Grid) -> Level:
+    """Return a level with four ghosts and no super-pacgums in the way."""
+    level = make_level(wide_grid, ghosts=True)
+    level.pellets.super_pacgums.clear()
+    return level
+
+
+def test_each_ghost_has_its_own_color(window: Window, wide_grid: Grid) -> None:
+    """The four corner ghosts are drawn in four different colors."""
+    colors = ghost_colors(window, ghost_level(wide_grid))
+    assert BLACK not in colors and len(set(colors)) == 4
+
+
+def test_edible_ghosts_share_one_color(
+    window: Window, wide_grid: Grid
+) -> None:
+    """Frightened ghosts all use the same color, unlike the normal ones."""
+    level = ghost_level(wide_grid)
+    normal = ghost_colors(window, level)
+    for ghost in level.ghosts:
+        ghost.frighten()
+    level.edible_time = 5.0
+    edible = ghost_colors(window, level)
+    assert len(set(edible)) == 1 and edible[0] not in normal
+
+
+def test_edible_ghosts_blink_near_the_end(
+    window: Window, wide_grid: Grid
+) -> None:
+    """In the last seconds the edible color alternates with another."""
+    level = ghost_level(wide_grid)
+    for ghost in level.ghosts:
+        ghost.frighten()
+    seen = set()
+    for time_left in (1.9, 1.6, 1.4, 1.1):
+        level.edible_time = time_left
+        seen.add(ghost_colors(window, level)[0])
+    assert len(seen) == 2
+
+
+def test_eaten_ghost_is_not_drawn(window: Window, wide_grid: Grid) -> None:
+    """A ghost out of play leaves its tile empty."""
+    level = ghost_level(wide_grid)
+    level.pellets.pacgums.clear()
+    level.ghosts[0].eat()
+    colors = ghost_colors(window, level)
+    assert colors[0] == BLACK and BLACK not in colors[1:]
+
+
+def test_game_over_message_covers_the_middle(window: Window) -> None:
+    """The game over message lights pixels near the window center."""
+    window.clear()
+    Hud(window).draw_game_over()
     middle_y = WINDOW_HEIGHT // 2
     assert any(pixel(window, x, y) != BLACK
                for x in range(400, 620) for y in range(middle_y - 10,

@@ -3,6 +3,7 @@
 import math
 
 from pacman.gfx import Color, Image, Window
+from pacman.ghost import GhostMode
 from pacman.level import Level
 from pacman.maze import Grid, Position
 from pacman.player import Direction
@@ -16,11 +17,20 @@ _WALL: Color = (33, 33, 222)
 _PELLET: Color = (255, 184, 174)
 _PLAYER: Color = (255, 221, 0)
 _TEXT: Color = (255, 255, 255)
+_GHOSTS: tuple[Color, ...] = (
+    (230, 30, 30), (40, 200, 80), (255, 150, 30), (170, 70, 220),
+)
+_EDIBLE: Color = (20, 20, 140)
+_BLINK: Color = (220, 220, 220)
+_EYES: Color = (255, 255, 255)
+_BLINK_TIME = 2.0
+_BLINK_PERIOD = 0.25
 _MOUTH_COS = math.cos(math.radians(38))
-# Measured width of "LEVEL CLEAR" in the window font, to center it by hand
+# Measured widths of the messages in the window font, to center them by hand
 # because the graphics layer has no text measuring (MLX has none either).
 _CLEARED_TEXT_WIDTH = 136
-_CLEARED_BOX = (260, 70)
+_GAME_OVER_TEXT_WIDTH = 119
+_MESSAGE_BOX = (260, 70)
 
 
 class Layout:
@@ -65,8 +75,26 @@ def _disc(size: int, radius: float, color: Color,
     return image
 
 
+def _ghost(size: int, color: Color) -> Image:
+    """Draw a ghost: round head, wavy skirt and two eyes."""
+    image = Image(size, size)
+    center, radius = size / 2, size * 0.46
+    for x in range(size):
+        for y in range(size):
+            dx, dy = x + 0.5 - center, y + 0.5 - center
+            head = dy < 0 and math.hypot(dx, dy) <= radius
+            skirt_bottom = center + radius - (x * 3 // size % 2) * size * 0.1
+            if head or (dy >= 0 and abs(dx) <= radius and y < skirt_bottom):
+                image.put_pixel(x, y, color)
+    eye = max(1, round(size * 0.1))
+    for side in (-1, 1):
+        left = round(center + side * size * 0.17 - eye / 2)
+        image.fill(left, round(center - size * 0.15), eye, eye + 1, _EYES)
+    return image
+
+
 class Renderer:
-    """Draws a level's maze, pellets and player."""
+    """Draws a level's maze, pellets, player and ghosts."""
 
     def __init__(self, window: Window, grid: Grid) -> None:
         """Prepare the maze image and the sprites once for a grid."""
@@ -79,6 +107,9 @@ class Renderer:
         self._players = {
             d: _disc(size, size * 0.46, _PLAYER, d) for d in Direction
         }
+        self._ghosts = [_ghost(size, color) for color in _GHOSTS]
+        self._edible = _ghost(size, _EDIBLE)
+        self._blink = _ghost(size, _BLINK)
 
     def _build_maze(self, grid: Grid) -> Image:
         """Return an image with the walls of the grid."""
@@ -101,6 +132,19 @@ class Renderer:
         x, y = level.player.position
         sprite = self._players[level.player.facing]
         self._window.put_image(sprite, *layout.pixel(x, y))
+        for index, ghost in enumerate(level.ghosts):
+            if ghost.in_play:
+                sprite = self._ghost_sprite(level, index)
+                self._window.put_image(sprite, *layout.pixel(*ghost.position))
+
+    def _ghost_sprite(self, level: Level, index: int) -> Image:
+        """Pick a ghost's sprite: its color, or the edible one."""
+        if level.ghosts[index].mode is not GhostMode.EDIBLE:
+            return self._ghosts[index]
+        ending = level.edible_time <= _BLINK_TIME
+        if ending and int(level.edible_time / _BLINK_PERIOD) % 2:
+            return self._blink
+        return self._edible
 
     def _put(self, sprite: Image, tile: Position) -> None:
         """Draw a sprite on a tile."""
@@ -124,15 +168,23 @@ class Hud:
 
     def draw_cleared(self) -> None:
         """Write the level cleared message over the middle of the maze."""
-        width, height = _CLEARED_BOX
+        self._message("LEVEL CLEAR", _CLEARED_TEXT_WIDTH)
+
+    def draw_game_over(self) -> None:
+        """Write the game over message over the middle of the maze."""
+        self._message("GAME OVER", _GAME_OVER_TEXT_WIDTH)
+
+    def _message(self, text: str, text_width: int) -> None:
+        """Write a text on a black box in the middle of the window."""
+        width, height = _MESSAGE_BOX
         left = (WINDOW_WIDTH - width) // 2
         top = (WINDOW_HEIGHT - height) // 2
         box = Image(width, height)
         box.fill(0, 0, width, height, _BLACK)
         self._window.put_image(box, left, top)
         self._window.put_text(
-            "LEVEL CLEAR",
-            (WINDOW_WIDTH - _CLEARED_TEXT_WIDTH) // 2,
+            text,
+            (WINDOW_WIDTH - text_width) // 2,
             top + (height - 19) // 2,
             _TEXT,
         )
