@@ -107,3 +107,35 @@ def test_script_without_arguments_has_no_traceback() -> None:
     assert result.returncode == 1
     assert "Traceback" not in result.stderr
     assert "pac-man.py <config.json>" in result.stderr
+
+
+def run_script(config: Path) -> subprocess.CompletedProcess[str]:
+    """Run the real script with the given configuration file."""
+    return subprocess.run(
+        [sys.executable, str(ROOT / "pac-man.py"), str(config)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_script_warns_about_a_clamped_value(tmp_path: Path) -> None:
+    """An out-of-range value is corrected with a warning and exit code 0."""
+    config = tmp_path / "config.json"
+    config.write_text('# comment\n{"lives": 50}')
+    result = run_script(config)
+    assert result.returncode == 0
+    expected = "Warning: lives: 50 is above the maximum 9, using 9"
+    assert expected in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_script_reports_invalid_json_without_traceback(tmp_path: Path) -> None:
+    """A syntax error exits with code 1 and a single Error line."""
+    config = tmp_path / "config.json"
+    config.write_text('{\n"lives": 5,\n}')
+    result = run_script(config)
+    assert result.returncode == 1
+    assert result.stderr.startswith("Error: ")
+    assert "line 2" in result.stderr
+    assert "Traceback" not in result.stderr

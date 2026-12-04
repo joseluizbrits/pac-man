@@ -1,5 +1,6 @@
 """Command-line entry point."""
 
+import logging
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ EXIT_INTERRUPTED = 130
 
 def main(argv: list[str]) -> int:
     """Validate the arguments, run the game and return the exit code."""
+    _configure_logging()
     if len(argv) != 1:
         return _fail(USAGE)
     config_path = Path(argv[0])
@@ -20,6 +22,12 @@ def main(argv: list[str]) -> int:
     if not config_path.is_file():
         return _fail(f"Error: configuration path is not a file: {config_path}")
     return _run(config_path)
+
+
+def _configure_logging() -> None:
+    """Send warnings to stderr as 'Warning: <message>' lines."""
+    logging.addLevelName(logging.WARNING, "Warning")
+    logging.basicConfig(format="%(levelname)s: %(message)s")
 
 
 def _run(config_path: Path) -> int:
