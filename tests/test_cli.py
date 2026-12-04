@@ -141,7 +141,7 @@ def test_script_reports_invalid_json_without_traceback(tmp_path: Path) -> None:
     assert "Traceback" not in result.stderr
 
 
-def test_script_prints_the_first_maze(tmp_path: Path) -> None:
+def test_script_prints_the_first_level(tmp_path: Path) -> None:
     """The default configuration prints a 31-line maze and no stderr."""
     config = tmp_path / "config.json"
     config.write_text(
@@ -156,7 +156,7 @@ def test_script_prints_the_first_maze(tmp_path: Path) -> None:
     maze_lines = result.stdout.splitlines()[1:]
     assert len(maze_lines) == 31
     text = "".join(maze_lines)
-    assert text.count("P") == 1 and text.count("C") == 4
+    assert text.count("P") == 1 and text.count("o") == 4
 
 
 def test_maze_failure_is_one_error_line(
