@@ -85,7 +85,29 @@ To be documented with the highscore system.
 
 ## Maze Generation
 
-To be documented with the maze integration.
+Each level's maze comes from the assigned `mazegenerator` package, used as-is
+through `MazeGenerator(size=(width, height), perfect=False, seed=N)` and its
+`.maze` result. Everything that knows the package lives in `pacman/maze.py`.
+
+- **Tiles.** The package returns one wall bitmask per cell. A `w x h` maze
+  becomes a `(2w+1) x (2h+1)` tile grid: cell `(x, y)` is tile `(2x+1, 2y+1)`
+  and the tile between two cells is a corridor only if neither marks a wall
+  there. The border and closed cells (the "42" pattern) are walls.
+- **Playable area.** Only corridor tiles connected to the player's spawn are
+  kept; any isolated corridor becomes wall.
+- **Spawn and corners.** The player starts at the central cell, or at the
+  nearest corridor tile if it is closed. The four corners (super-pacgums and
+  ghosts) are the playable tiles nearest to each grid corner. Ties are broken
+  by row, then column, so a maze always gives the same result.
+- **Reproducibility.** The same size and seed give the same grid. The package
+  seeds Python's global `random`; the state is restored after each call.
+- **Failures.** An exception from the package, malformed data or a maze too
+  small for a spawn and four distinct corners stops the game with one
+  `Error:` line naming the level size and seed (exit code 1). Text the
+  package prints is shown as `Warning:` lines on stderr.
+
+Until the game window exists, `make run` prints the first level in ASCII:
+`#` wall, `.` corridor, `P` player spawn, `C` corner.
 
 ## Implementation
 
