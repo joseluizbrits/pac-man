@@ -353,7 +353,78 @@ the frame rate, and a frame longer than 0.25 s is cut to that.
 
 ## General Software Architecture
 
-To be documented as the modules are added.
+The code is one package, `pacman/`, of 14 modules with one job each. The
+modules form layers: each one imports only from its own layer or the ones
+below, and there are no import cycles. Two modules are the only doors to
+outside code: `gfx` is the only one that imports pygame, and `maze` the only
+one that imports the A-Maze-ing package, so replacing either library touches
+a single file.
+
+```
+  pac-man.py        launcher.py (packaged executable)
+       |              |
+       +----> cli <---+         command line: arguments, errors, exit codes
+               |
+               v
+              app               window and frame loop
+               |
+               v
+            screens             menus, game view, pause, end screen
+             |    |
+             |    v
+             |  render -----> gfx       drawing; gfx is the only pygame user
+             |    |
+             v    |
+            game  |             levels in order, phases, cheat actions
+             |    |
+             v    v
+             level              pellets, touches, edible timer, time limit
+             |    |
+             v    v
+          ghost --> player      ghost AI; player movement, lives, score
+             |    |
+             v    v
+              maze              tile grid; the only A-Maze-ing user
+
+  config, highscore and cheats hold data used by several layers
+  (settings, the top 10, the cheat state) and import nothing from pacman.
+```
+
+| Layer | Module | Responsibility | Main classes |
+|---|---|---|---|
+| Entry | `cli.py` | Checks the single argument, turns any error into one line and an exit code | — |
+| Entry | `launcher.py` | Entry point of the packaged executable: finds the `config.json` next to it | — |
+| Program | `app.py` | Opens the window and runs the frame loop for the current screen | `App` |
+| Interface | `screens.py` | Every screen and the way from one to the next | `Screen` (Protocol), `Session`, `Menu`, `MainMenu`, `HighscoresScreen`, `InstructionsScreen`, `PlayScreen`, `PauseScreen`, `EndScreen`, `FixedStep` |
+| Interface | `render.py` | Draws a level and the HUD with the graphics layer | `Layout`, `Renderer`, `Hud` |
+| Interface | `gfx.py` | The graphics layer, limited to MLX-equivalent operations | `Window`, `Image` |
+| Rules | `game.py` | One game: levels in order, score and lives carried over | `Game`, `Phase` |
+| Rules | `level.py` | One level: pellets, ghosts, touches, timers | `Level`, `Pellets`, `Pellet` |
+| Rules | `ghost.py` | Ghost movement and the four chase personalities | `Ghost`, `Personality` (Protocol), `Hunter`, `Ambusher`, `Wanderer`, `Shy` |
+| Rules | `player.py` | Tile movement, lives and score of the player | `Player`, `Direction` |
+| Rules | `cheats.py` | Cheat mode state | `Cheats` |
+| Data | `maze.py` | Adapts the A-Maze-ing output into a playable tile grid | `Grid`, `MazeError` |
+| Data | `config.py` | Reads the configuration file, with defaults and clamping | `GameConfig`, `LevelConfig`, `ConfigError` |
+| Data | `highscore.py` | The top 10 and its file | `HighscoreTable`, `Entry` |
+
+How the objects fit together (composition, no inheritance between game
+classes):
+
+- `App` runs one `Screen` at a time. Each screen returns the next one, so the
+  whole menu flow lives in `screens.py`. Every screen shares one `Session`
+  (configuration, random generator, `HighscoreTable` and its file).
+- `PlayScreen` owns a `Game` and turns real time into fixed steps for it;
+  `PauseScreen` holds the paused `PlayScreen`.
+- `Game` owns the `Player` and the `Cheats` for the whole game, and builds one
+  `Level` at a time from a `Grid` made by `generate_grid`.
+- `Level` owns the `Pellets` and four `Ghost`s; each ghost holds a
+  `Personality`, the one place where behavior varies (hence a `Protocol`).
+- `Renderer` and `Hud` only read the `Level` and the `Game`; nothing in the
+  rules layer knows how it is drawn.
+
+A frame goes: `App` reads the keys from the `Window` and hands each one to
+the current screen, then calls `update` with the real time elapsed
+(`PlayScreen` advances its `Game` in 1/120 s steps), then `draw`.
 
 ## Project Management
 
