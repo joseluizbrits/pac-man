@@ -136,7 +136,7 @@ def test_clamped_value_is_warned_and_the_game_starts(
 def test_script_reports_invalid_json_without_traceback(tmp_path: Path) -> None:
     """A syntax error exits with code 1 and a single Error line."""
     config = tmp_path / "config.json"
-    config.write_text('{\n"lives": 5,\n}')
+    config.write_text('{\n"lives": x\n}')
     result = run_script(config)
     assert result.returncode == 1
     assert result.stderr.startswith("Error: ")

@@ -79,8 +79,8 @@ def test_read_object_accepts_a_bom(tmp_path: Path) -> None:
 
 
 def test_syntax_error_names_file_and_line(tmp_path: Path) -> None:
-    """A trailing comma on line 4 is reported with file and line."""
-    path = write(tmp_path, b'# c\n{\n"a": 1,\n"b": 2,\n}')
+    """A bad value on line 4 is reported with file and line."""
+    path = write(tmp_path, b'# c\n{\n"a": 1,\n"b": x\n}')
     with pytest.raises(ConfigError) as error:
         read_object(path)
     assert str(path) in str(error.value)
