@@ -139,3 +139,41 @@ def test_script_reports_invalid_json_without_traceback(tmp_path: Path) -> None:
     assert result.stderr.startswith("Error: ")
     assert "line 2" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_script_prints_the_first_maze(tmp_path: Path) -> None:
+    """The default configuration prints a 31-line maze and no stderr."""
+    config = tmp_path / "config.json"
+    config.write_text(
+        '{"highscore_filename": "h.json", "lives": 3, "pacgum": 500,'
+        ' "points_per_pacgum": 10, "points_per_super_pacgum": 50,'
+        ' "points_per_ghost": 200, "seed": 42, "level_max_time": 90,'
+        ' "levels": [' + ",".join(['{"width": 21, "height": 15}'] * 10) + "]}"
+    )
+    result = run_script(config)
+    assert result.returncode == 0
+    assert result.stderr == ""
+    maze_lines = result.stdout.splitlines()[1:]
+    assert len(maze_lines) == 31
+    text = "".join(maze_lines)
+    assert text.count("P") == 1 and text.count("C") == 4
+
+
+def test_maze_failure_is_one_error_line(
+    config: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A generator failure gives one Error line naming size and seed."""
+
+    def broken(*_: object, **__: object) -> None:
+        """Fail like the package does on a bad size."""
+        raise IndexError("list assignment index out of range")
+
+    monkeypatch.setattr("pacman.maze.MazeGenerator", broken)
+    assert cli.main([str(config)]) == 1
+    err = capsys.readouterr().err.splitlines()
+    error_lines = [line for line in err if line.startswith("Error:")]
+    assert len(error_lines) == 1
+    assert "21x15" in error_lines[0] and "seed 42" in error_lines[0]
+    assert "Traceback" not in "".join(err)

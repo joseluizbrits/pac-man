@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from pacman.config import load_config
+from pacman.maze import generate_grid
 
 
 def run(config_path: Path) -> None:
@@ -12,3 +13,4 @@ def run(config_path: Path) -> None:
         f"Loaded {len(config.levels)} levels, {config.lives} lives, "
         f"{config.level_max_time}s per level"
     )
+    print(generate_grid(config.levels[0], config.seed))
