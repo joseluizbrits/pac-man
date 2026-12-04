@@ -10,7 +10,9 @@ the game is configured through a JSON file that accepts comments.
 
 ## Instructions
 
-Requirements: Python 3.10 or later and [uv](https://docs.astral.sh/uv/).
+Requirements: [uv](https://docs.astral.sh/uv/). The project pins Python 3.13
+(`.python-version`), the newest version pygame 2.6 has ready-made packages
+for; uv downloads it when the system has another one.
 
 ```
 make install                 # install dependencies
@@ -21,6 +23,7 @@ make test                    # run the tests
 make lint                    # flake8 and mypy
 make lint-strict             # flake8 and mypy --strict
 make clean                   # remove caches and build artifacts
+make package                 # build the packaged game in dist/pac-man/
 ```
 
 The game is started with exactly one argument, the configuration file:
@@ -75,6 +78,46 @@ its score. Two seconds after the game ends, the end screen shows the final
 score. If it makes the top 10, it asks for a name (Enter saves it, Esc skips
 it); otherwise it says the score did not make the top 10. Either way you go
 back to the main menu: menu, game, win or lose, name, menu.
+
+### Packaging
+
+The packaged game is built with [PyInstaller](https://pyinstaller.org) from
+`pac-man.spec`, at the root of the repository. After `make install`,
+`make package` builds `dist/pac-man/` for the system it runs on, replacing
+any previous build:
+
+| File | Content |
+|---|---|
+| `pac-man` (`pac-man.exe` on Windows) | The whole game in one executable; no Python needed |
+| `config.json` | A copy of the default configuration |
+| `README.txt` | Player instructions: controls, menus, cheats, configuration (from `packaging/README.txt`) |
+
+PyInstaller does not cross-compile: the Windows build is made on Windows and
+the Linux build on Linux. The executable is started by `pacman/launcher.py`:
+with no argument (a double-click) it loads the `config.json` next to the
+executable, whatever the working directory; with an argument it behaves
+exactly like `python3 pac-man.py <config>`. Highscores are saved next to the
+configuration used, so in the package folder. It is a console program so
+that error messages stay visible: on Windows a terminal window opens with
+the game. Windows SmartScreen may warn about an unsigned executable; choose
+"More info", then "Run anyway".
+
+The game is published on [itch.io](https://itch.io) as a free, unlisted
+build: the project page is a draft, which does not appear in searches, and
+is shared through its secret URL:
+<https://jose-luiz-brits.itch.io/pac-man?secret=plfNCofLKYJ1U0sbTkFSHicQ>.
+Each build is a zip of `dist/pac-man/`,
+uploaded by hand on the project page (Edit game, Uploads) and marked with its
+platform, Windows or Linux.
+
+**Known limitation: the Linux build.** PyInstaller bundles the system
+libraries of the machine that builds, so the executable only runs on a
+system with a glibc at least as new as the builder's. The published Linux
+build was made on Ubuntu 26.04 (glibc 2.43), under WSL. On an older system
+it stops at once with `GLIBC_2.43 not found`. This was a conscious choice,
+to avoid keeping an older Ubuntu only for the build. The workaround is to
+build on the target machine: `make install` then `make package` gives an
+executable that runs there.
 
 ## Resources
 
