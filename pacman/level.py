@@ -3,6 +3,7 @@
 import random
 from enum import Enum
 
+from pacman.cheats import Cheats
 from pacman.config import GameConfig
 from pacman.ghost import (
     Ambusher,
@@ -61,11 +62,13 @@ class Level:
     """One level: the maze, its pellets, the player and the ghosts."""
 
     def __init__(
-        self, grid: Grid, player: Player, config: GameConfig, seed: int
+        self, grid: Grid, player: Player, config: GameConfig, seed: int,
+        cheats: Cheats,
     ) -> None:
         """Place the player at the spawn, the ghosts in the corners."""
         self.grid = grid
         self.player = player
+        self.cheats = cheats
         self.pellets = Pellets(grid, config.pacgum, seed)
         personalities: list[Personality] = [
             Hunter(), Ambusher(), Wanderer(), Shy()]
@@ -105,13 +108,15 @@ class Level:
         """Advance the level and return the pellets eaten meanwhile."""
         self.elapsed += dt
         if self.remaining_time == 0:
-            self.lose_life()
+            if not self.cheats.invincible:
+                self.lose_life()
             self.elapsed = 0.0
             return []
         self._tick_edible(dt)
         eaten = self._move_player(dt)
-        for ghost in self.ghosts:
-            ghost.update(dt, self.grid, self.player, self._rng)
+        if not self.cheats.frozen:
+            for ghost in self.ghosts:
+                ghost.update(dt, self.grid, self.player, self._rng)
         self._resolve_touches()
         return eaten
 
@@ -154,7 +159,7 @@ class Level:
             if ghost.mode is GhostMode.EDIBLE:
                 ghost.eat()
                 self.player.score += self._ghost_points
-            else:
+            elif not self.cheats.invincible:
                 self.lose_life()
                 return
 

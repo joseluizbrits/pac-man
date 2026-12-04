@@ -3,8 +3,9 @@
 import dataclasses
 import random
 
+from pacman.cheats import Cheats
 from pacman.config import GameConfig, LevelConfig
-from pacman.ghost import GhostMode
+from pacman.ghost import RESPAWN_DELAY, GhostMode
 from pacman.level import EDIBLE_TIME, Level, Pellet, Pellets
 from pacman.maze import Grid, generate_grid
 from pacman.player import PLAYER_SPEED, Direction, Player
@@ -28,7 +29,7 @@ def make_level(
 ) -> Level:
     """Build a level with the test configuration, without ghosts by default."""
     config = dataclasses.replace(CONFIG, pacgum=pacgum)
-    level = Level(grid, Player(config.lives, grid.spawn), config, 7)
+    level = Level(grid, Player(config.lives, grid.spawn), config, 7, Cheats())
     if not ghosts:
         level.ghosts.clear()
     return level
@@ -304,3 +305,76 @@ def test_ghost_touch_keeps_the_clock(wide_grid: Grid) -> None:
     level.update(0.05)
     assert level.player.lives == CONFIG.lives - 1
     assert level.elapsed == 0.05
+
+
+def test_invincible_player_survives_a_ghost_touch(wide_grid: Grid) -> None:
+    """Invincible: a chasing ghost's touch changes nothing."""
+    level = make_level(wide_grid, ghosts=True)
+    level.cheats.invincible = True
+    level.ghosts[0].tile = level.player.tile
+    level.update(1 / 120)
+    assert level.player.lives == CONFIG.lives
+    assert level.player.tile == wide_grid.spawn
+    assert level.ghosts[0].tile != wide_grid.corners[0]
+
+
+def test_invincible_player_survives_the_time_limit(wide_grid: Grid) -> None:
+    """Invincible: at zero the clock restarts and no life is lost."""
+    level = make_level(wide_grid)
+    level.cheats.invincible = True
+    level.player.lives = 1
+    level.update(level.time_limit)
+    assert level.player.lives == 1 and not level.over
+    assert level.remaining_time == level.time_limit
+
+
+def test_invincible_player_still_eats_edible_ghosts(wide_grid: Grid) -> None:
+    """Invincible: an edible ghost is eaten for points as usual."""
+    level = make_level(wide_grid, ghosts=True)
+    level.cheats.invincible = True
+    ghost = level.ghosts[0]
+    ghost.frighten()
+    ghost.tile = level.player.tile
+    level.update(1 / 120)
+    assert level.player.score == CONFIG.points_per_ghost
+    assert not ghost.in_play
+
+
+def test_frozen_ghosts_stay_put(wide_grid: Grid) -> None:
+    """Frozen ghosts: no ghost moves in a second of play."""
+    level = make_level(wide_grid, ghosts=True)
+    level.cheats.frozen = True
+    before = [g.position for g in level.ghosts]
+    for _ in range(120):
+        level.update(1 / 120)
+    assert [g.position for g in level.ghosts] == before
+
+
+def test_frozen_ghosts_walk_again_when_unfrozen(wide_grid: Grid) -> None:
+    """Unfreeze: ghosts resume from where they stopped."""
+    level = make_level(wide_grid, ghosts=True)
+    level.cheats.frozen = True
+    level.update(1.0)
+    level.cheats.frozen = False
+    level.update(0.2)
+    assert any(g.position != (float(g.home[0]), float(g.home[1]))
+               for g in level.ghosts)
+
+
+def test_frozen_ghost_still_touches_the_player(wide_grid: Grid) -> None:
+    """A frozen ghost on the player still costs a life."""
+    level = make_level(wide_grid, ghosts=True)
+    level.cheats.frozen = True
+    level.ghosts[0].tile = level.player.tile
+    level.update(1 / 120)
+    assert level.player.lives == CONFIG.lives - 1
+
+
+def test_frozen_eaten_ghost_does_not_respawn(wide_grid: Grid) -> None:
+    """Frozen: an eaten ghost's wait does not run down."""
+    level = make_level(wide_grid, ghosts=True)
+    level.cheats.frozen = True
+    ghost = level.ghosts[0]
+    ghost.eat()
+    level.update(RESPAWN_DELAY + 1)
+    assert not ghost.in_play

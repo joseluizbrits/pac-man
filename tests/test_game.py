@@ -7,7 +7,9 @@ import pytest
 
 from pacman.config import GameConfig, LevelConfig
 from pacman.game import CLEAR_DELAY, Game, Phase
-from pacman.player import Direction
+from pacman.level import Level
+from pacman.maze import Grid
+from pacman.player import PLAYER_SPEED, Direction
 
 CONFIG = GameConfig(
     highscore_filename="highscores.json",
@@ -130,3 +132,102 @@ def test_last_life_loses_on_any_level(passed: int) -> None:
     game.update(0.01)
     assert (game.phase, game.finished) == (Phase.LOST, True)
     assert game.number == passed + 1
+
+
+def test_new_game_has_no_cheats() -> None:
+    """New game: cheat mode and effects are off, speed is normal."""
+    game = Game(CONFIG, random.Random(0))
+    assert not game.cheats.enabled and game.cheats.labels() == []
+    assert game.player.speed == PLAYER_SPEED
+
+
+def test_turning_cheats_off_restores_the_speed() -> None:
+    """Turn off clears the effects, including the speed boost."""
+    game = Game(CONFIG, random.Random(0))
+    game.toggle_cheats()
+    game.toggle_fast()
+    game.toggle_invincible()
+    game.toggle_cheats()
+    assert not game.cheats.enabled and game.cheats.labels() == []
+    assert game.player.speed == PLAYER_SPEED
+
+
+def test_speed_boost_doubles_the_distance(wide_grid: Grid) -> None:
+    """Faster player: twice the tiles in the same time."""
+    walked = []
+    for fast in (False, True):
+        game = Game(CONFIG, random.Random(0))
+        game.level = Level(wide_grid, game.player, CONFIG, 7, game.cheats)
+        game.level.ghosts.clear()
+        if fast:
+            game.toggle_fast()
+        game.steer(Direction.RIGHT)
+        game.player.update(0.25, wide_grid)
+        walked.append(game.player.position[0] - 5.0)
+    assert walked[1] == pytest.approx(2 * walked[0])
+
+
+def test_toggles_flip_their_effects() -> None:
+    """Invincibility and freeze switch on and off."""
+    game = Game(CONFIG, random.Random(0))
+    game.toggle_invincible()
+    game.toggle_frozen()
+    assert game.cheats.labels() == ["INVINCIBLE", "FROZEN"]
+    game.toggle_invincible()
+    game.toggle_frozen()
+    assert game.cheats.labels() == []
+
+
+def test_extra_life() -> None:
+    """One more life: 3 becomes 4."""
+    game = Game(CONFIG, random.Random(0))
+    game.add_life()
+    assert game.player.lives == 4
+
+
+def test_extra_life_stops_at_the_maximum() -> None:
+    """At the maximum: 9 lives stay 9."""
+    game = Game(CONFIG, random.Random(0))
+    game.player.lives = 9
+    game.add_life()
+    assert game.player.lives == 9
+
+
+def test_skip_level_gives_no_points() -> None:
+    """Skip a level: cleared message, same score, then level 3."""
+    game = Game(CONFIG, random.Random(0))
+    game.number = 2
+    game.player.score = 300
+    game.skip_level()
+    assert game.phase is Phase.CLEARED
+    assert game.player.score == 300
+    game.update(CLEAR_DELAY)
+    assert game.number == 3 and not game.finished
+
+
+def test_skip_the_last_level_wins() -> None:
+    """Skip the last level: the game is won."""
+    game = Game(CONFIG, random.Random(0))
+    game.number = len(CONFIG.levels)
+    game.skip_level()
+    assert game.phase is Phase.WON
+
+
+def test_skip_during_the_wait_does_nothing_more() -> None:
+    """Between levels, skip is ignored and the wait is not reset."""
+    game = Game(CONFIG, random.Random(0))
+    game.skip_level()
+    game.update(CLEAR_DELAY / 2)
+    game.skip_level()
+    game.update(CLEAR_DELAY / 2)
+    assert game.number == 2 and game.phase is Phase.PLAYING
+
+
+def test_effects_last_into_the_next_level() -> None:
+    """Next level: invincibility is still on."""
+    game = Game(CONFIG, random.Random(0))
+    game.toggle_cheats()
+    game.toggle_invincible()
+    game.skip_level()
+    game.update(CLEAR_DELAY)
+    assert game.number == 2 and game.level.cheats.invincible

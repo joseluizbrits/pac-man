@@ -3,10 +3,11 @@
 import random
 from enum import Enum
 
-from pacman.config import SEED, GameConfig
+from pacman.cheats import Cheats
+from pacman.config import LIVES, SEED, GameConfig
 from pacman.level import Level
 from pacman.maze import generate_grid
-from pacman.player import Direction, Player
+from pacman.player import PLAYER_SPEED, Direction, Player
 
 CLEAR_DELAY = 2.0
 
@@ -28,6 +29,7 @@ class Game:
         self._config = config
         self._rng = rng
         self.player = Player(config.lives, (0, 0))
+        self.cheats = Cheats()
         self.phase = Phase.PLAYING
         self.number = 0
         self.seed = config.seed
@@ -44,6 +46,35 @@ class Game:
         if self.phase is Phase.PLAYING:
             self.level.steer(direction)
 
+    def toggle_cheats(self) -> None:
+        """Turn cheat mode on, or off with every effect."""
+        self.cheats.toggle()
+        self._apply_speed()
+
+    def toggle_invincible(self) -> None:
+        """Turn invincibility on or off."""
+        self.cheats.invincible = not self.cheats.invincible
+
+    def toggle_frozen(self) -> None:
+        """Turn the ghost freeze on or off."""
+        self.cheats.frozen = not self.cheats.frozen
+
+    def toggle_fast(self) -> None:
+        """Turn the double player speed on or off."""
+        self.cheats.fast = not self.cheats.fast
+        self._apply_speed()
+
+    def add_life(self) -> None:
+        """Give the player a life, up to the most the settings allow."""
+        self.player.lives = min(self.player.lives + 1, LIVES.high)
+
+    def skip_level(self) -> None:
+        """Clear the level at once, with no points for what is left."""
+        if self.phase is Phase.PLAYING:
+            self.level.pellets.pacgums.clear()
+            self.level.pellets.super_pacgums.clear()
+            self._check_level()
+
     def update(self, dt: float) -> None:
         """Advance the level, or count down to the next one."""
         if self.phase is Phase.PLAYING:
@@ -53,6 +84,10 @@ class Game:
             self._wait -= dt
             if self._wait <= 0:
                 self._start(self._rng.randint(SEED.low, SEED.high))
+
+    def _apply_speed(self) -> None:
+        """Give the player normal or double speed to match the cheats."""
+        self.player.speed = PLAYER_SPEED * (2 if self.cheats.fast else 1)
 
     def _check_level(self) -> None:
         """Move to the phase the level has led to, if any."""
@@ -68,5 +103,6 @@ class Game:
         self.number += 1
         self.seed = seed
         grid = generate_grid(self._config.levels[self.number - 1], seed)
-        self.level = Level(grid, self.player, self._config, seed)
+        self.level = Level(grid, self.player, self._config, seed,
+                           self.cheats)
         self.phase = Phase.PLAYING
