@@ -1,6 +1,7 @@
-.PHONY: install run debug test clean lint lint-strict
+.PHONY: install run debug test clean lint lint-strict package
 
 CONFIG ?= config.json
+PACKAGE_DIR = dist/pac-man
 
 install:
 	uv sync
@@ -24,3 +25,6 @@ lint:
 lint-strict:
 	uv run flake8 .
 	uv run mypy . --strict
+
+package:
+	uv run pyinstaller pac-man.spec --noconfirm --clean --distpath $(PACKAGE_DIR) --workpath build

@@ -19,6 +19,7 @@ mazegenerator = { path = "mazegenerator-2.1.0-py3-none-any.whl" }
 dev = [
     "flake8",
     "mypy",
+    "pyinstaller>=6.22.3",
     "pytest",
 ]
 
