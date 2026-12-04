@@ -30,6 +30,7 @@ _MOUTH_COS = math.cos(math.radians(38))
 # because the graphics layer has no text measuring (MLX has none either).
 _CLEARED_TEXT_WIDTH = 136
 _GAME_OVER_TEXT_WIDTH = 119
+_VICTORY_TEXT_WIDTH = 85
 _MESSAGE_BOX = (260, 70)
 
 
@@ -173,6 +174,10 @@ class Hud:
     def draw_game_over(self) -> None:
         """Write the game over message over the middle of the maze."""
         self._message("GAME OVER", _GAME_OVER_TEXT_WIDTH)
+
+    def draw_victory(self) -> None:
+        """Write the victory message over the middle of the maze."""
+        self._message("YOU WIN", _VICTORY_TEXT_WIDTH)
 
     def _message(self, text: str, text_width: int) -> None:
         """Write a text on a black box in the middle of the window."""

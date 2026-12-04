@@ -258,3 +258,13 @@ def test_game_over_message_covers_the_middle(window: Window) -> None:
     assert any(pixel(window, x, y) != BLACK
                for x in range(400, 620) for y in range(middle_y - 10,
                                                        middle_y + 10))
+
+
+def test_victory_message_covers_the_middle(window: Window) -> None:
+    """The victory message lights pixels near the window center."""
+    window.clear()
+    Hud(window).draw_victory()
+    middle_y = WINDOW_HEIGHT // 2
+    assert any(pixel(window, x, y) != BLACK
+               for x in range(400, 620) for y in range(middle_y - 10,
+                                                       middle_y + 10))

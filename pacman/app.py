@@ -1,13 +1,13 @@
 """Game application: opens the window and runs the game loop."""
 
+import random
 import time
 from pathlib import Path
 
 from pacman.config import load_config
 from pacman.gfx import Window
-from pacman.level import Level
-from pacman.maze import generate_grid
-from pacman.player import Direction, Player
+from pacman.game import Game, Phase
+from pacman.player import Direction
 from pacman.render import (
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
@@ -19,7 +19,6 @@ WINDOW_TITLE = "Pac-Man"
 STEP = 1 / 120
 MAX_FRAME = 0.25
 FRAME_TIME = 1 / 60
-FIRST_LEVEL = 1
 KEY_DIRECTIONS = {
     "up": Direction.UP, "w": Direction.UP, "z": Direction.UP,
     "left": Direction.LEFT, "a": Direction.LEFT, "q": Direction.LEFT,
@@ -47,48 +46,57 @@ class FixedStep:
 
 def run(config_path: Path) -> None:
     """Start the game using the given configuration file."""
-    config = load_config(config_path)
-    grid = generate_grid(config.levels[0], config.seed)
-    level = Level(grid, Player(config.lives, grid.spawn), config, config.seed)
+    game = Game(load_config(config_path), random.Random())
     with Window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE) as window:
-        _play(window, level, config.level_max_time)
+        _play(window, game)
 
 
-def _play(window: Window, level: Level, time_limit: float) -> None:
+def _play(window: Window, game: Game) -> None:
     """Run the frame loop until the window is closed or Esc is pressed."""
-    renderer = Renderer(window, level.grid)
     hud = Hud(window)
     stepper = FixedStep(STEP, MAX_FRAME)
+    drawn = game.level
+    renderer = Renderer(window, drawn.grid)
     last = time.monotonic()
-    while not _quit_requested(window, level):
+    while not _quit_requested(window, game):
         now = time.monotonic()
-        _step_level(level, stepper.advance(now - last))
+        _step_game(game, stepper.advance(now - last))
         last = now
+        if game.level is not drawn:
+            drawn = game.level
+            renderer = Renderer(window, drawn.grid)
         window.clear()
-        renderer.draw(level)
-        hud.draw(level.player.score, level.player.lives, FIRST_LEVEL,
-                 level.remaining_time(time_limit))
-        if level.cleared:
-            hud.draw_cleared()
-        elif level.over:
-            hud.draw_game_over()
+        renderer.draw(drawn)
+        hud.draw(game.player.score, game.player.lives, game.number,
+                 drawn.remaining_time)
+        _draw_message(hud, game.phase)
         window.present()
         time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
 
 
-def _quit_requested(window: Window, level: Level) -> bool:
-    """Read the keyboard, steering the level; tell whether to stop."""
+def _draw_message(hud: Hud, phase: Phase) -> None:
+    """Write the message of a phase over the maze, if it has one."""
+    if phase is Phase.CLEARED:
+        hud.draw_cleared()
+    elif phase is Phase.WON:
+        hud.draw_victory()
+    elif phase is Phase.LOST:
+        hud.draw_game_over()
+
+
+def _quit_requested(window: Window, game: Game) -> bool:
+    """Read the keyboard, steering the game; tell whether to stop."""
     keys = window.poll()
     for key in keys:
         direction = KEY_DIRECTIONS.get(key)
         if direction is not None:
-            level.steer(direction)
+            game.steer(direction)
     return window.closed or "escape" in keys
 
 
-def _step_level(level: Level, steps: int) -> None:
-    """Advance the level by fixed steps, until it is cleared or lost."""
+def _step_game(game: Game, steps: int) -> None:
+    """Advance the game by fixed steps, until it is won or lost."""
     for _ in range(steps):
-        if level.cleared or level.over:
+        if game.finished:
             return
-        level.update(STEP)
+        game.update(STEP)
