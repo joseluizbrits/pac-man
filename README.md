@@ -106,12 +106,34 @@ through `MazeGenerator(size=(width, height), perfect=False, seed=N)` and its
   `Error:` line naming the level size and seed (exit code 1). Text the
   package prints is shown as `Warning:` lines on stderr.
 
-Until the game window exists, `make run` prints the first level in ASCII:
-`#` wall, `.` corridor, `P` player spawn, `C` corner.
 
 ## Implementation
 
-To be documented as the game is implemented.
+### Gameplay core
+
+The game state lives in plain classes with no graphics code:
+`Player` (`pacman/player.py`) and `Level` with `Pellets`
+(`pacman/level.py`).
+
+- **Movement.** The player moves tile by tile at 8 tiles per second and only
+  through corridors. It stops at a wall. A requested direction that is blocked
+  is remembered and taken at the first tile where the way is open; asking for
+  the opposite direction turns around immediately. The position is fractional
+  between tiles, and the result does not depend on how time is split into
+  frames.
+- **Pellets.** Super-pacgums sit in the four corners. Pacgums fill the other
+  corridor tiles except the spawn, up to the `pacgum` limit of the
+  configuration; when there are more tiles than the limit, a random generator
+  seeded with the level seed picks them, so a level always has the same
+  pacgums.
+- **Score.** Eating a pacgum adds `points_per_pacgum`; a super-pacgum adds
+  `points_per_super_pacgum` and is reported so ghosts can become edible. A
+  level is cleared when no pellet is left.
+- **Lives.** The player starts with `lives` lives. Losing one sends it back to
+  the spawn, keeping the score and the remaining pellets.
+
+Until the game window exists, `make run` prints the first level in ASCII:
+`#` wall, `.` pacgum, `o` super-pacgum, `P` player.
 
 ## General Software Architecture
 
