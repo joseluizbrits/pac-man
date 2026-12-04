@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by jbrits-m.*
+*This project has been created as part of the 42 curriculum by jbrits-m, gmarinho.*
 
 # Pac-Man
 
@@ -428,4 +428,25 @@ the current screen, then calls `update` with the real time elapsed
 
 ## Project Management
 
-To be documented.
+The project was planned and tracked with a spec-driven workflow
+([OpenSpec](https://github.com/Fission-AI/OpenSpec)). The subject was first
+broken into 11 changes, ordered by their dependencies so the game was
+playable early (walking and eating from the fifth one). Each change went
+through the same steps:
+
+1. **Propose**: a proposal (why), specifications (requirements with
+   WHEN/THEN scenarios, the acceptance criteria), a design (how, with the
+   alternatives turned down) and a task list, reviewed before any code.
+2. **Apply**: the tasks one by one, each closed only with `make lint`,
+   `make lint-strict` and `make test` clean, and the README updated with it.
+3. **Archive**: the requirements merged into the specifications that
+   describe the current game, and the work committed by topic.
+
+In numbers: 11 changes, 122 tasks, 98 requirements with 210 scenarios, and
+322 automated tests.
+
+The [`project-management/`](project-management/) directory holds the
+evidence, written in Portuguese: the plan and the order of the changes, the
+actual timeline compared with the plan, the analysis and technical choices,
+the risk analysis, the acceptance test plan with the bugs found and fixed,
+the team organization, and the blocking points.
