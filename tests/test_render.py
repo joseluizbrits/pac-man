@@ -1,0 +1,187 @@
+"""Tests for level and HUD drawing (SDL dummy video driver)."""
+
+import dataclasses
+from collections.abc import Iterator
+
+import pytest
+
+from pacman.config import GameConfig, LevelConfig
+from pacman.gfx import Window
+from pacman.level import Level
+from pacman.maze import Grid, generate_grid
+from pacman.player import PLAYER_SPEED, Direction, Player
+from pacman.render import (
+    HUD_HEIGHT,
+    WINDOW_HEIGHT,
+    WINDOW_WIDTH,
+    Hud,
+    Layout,
+    Renderer,
+    format_time,
+)
+
+TILE_TIME = 1 / PLAYER_SPEED
+BLACK = (0, 0, 0)
+CONFIG = GameConfig(
+    highscore_filename="highscores.json",
+    levels=(LevelConfig(21, 15),) * 10,
+    lives=3,
+    pacgum=500,
+    points_per_pacgum=10,
+    points_per_super_pacgum=50,
+    points_per_ghost=200,
+    seed=42,
+    level_max_time=90,
+)
+
+
+@pytest.fixture
+def window() -> Iterator[Window]:
+    """Open a dummy-driver window the size of the game window."""
+    with Window(WINDOW_WIDTH, WINDOW_HEIGHT, "test") as opened:
+        yield opened
+
+
+def pixel(window: Window, x: int, y: int) -> tuple[int, int, int]:
+    """Read one pixel of the window screen."""
+    assert window._screen is not None
+    color = window._screen.get_at((x, y))
+    return color.r, color.g, color.b
+
+
+def centre(layout: Layout, x: float, y: float) -> tuple[int, int]:
+    """Return the window pixel at the middle of a tile-space point's tile."""
+    left, top = layout.pixel(x, y)
+    return left + layout.tile // 2, top + layout.tile // 2
+
+
+def make_level(grid: Grid) -> Level:
+    """Build a level on a grid with the test configuration."""
+    config = dataclasses.replace(CONFIG)
+    return Level(grid, Player(config.lives, grid.spawn), config, 7)
+
+
+def drawn(window: Window, level: Level) -> Layout:
+    """Draw one frame of a level and return its layout."""
+    renderer = Renderer(window, level.grid)
+    window.clear()
+    renderer.draw(level)
+    return Layout(level.grid.width, level.grid.height)
+
+
+def test_default_level_fits_and_is_centered() -> None:
+    """A 43x31 grid gets 23 px tiles, centered below the HUD."""
+    layout = Layout(43, 31)
+    assert layout.tile == 23
+    assert layout.left == (WINDOW_WIDTH - 43 * 23) // 2
+    area = WINDOW_HEIGHT - HUD_HEIGHT
+    assert layout.top == HUD_HEIGHT + (area - 31 * 23) // 2
+    assert layout.left + 43 * 23 <= WINDOW_WIDTH
+    assert layout.top + 31 * 23 <= WINDOW_HEIGHT
+
+
+def test_largest_level_fits_with_readable_tiles() -> None:
+    """An 81x61 grid still fits, with tiles of at least 8 px."""
+    layout = Layout(81, 61)
+    assert layout.tile >= 8
+    assert layout.left >= 0 and layout.top >= HUD_HEIGHT
+    assert layout.left + 81 * layout.tile <= WINDOW_WIDTH
+    assert layout.top + 61 * layout.tile <= WINDOW_HEIGHT
+
+
+def test_pellets_and_walls_are_drawn(window: Window, wide_grid: Grid) -> None:
+    """Pacgums and bigger super-pacgums sit in the middle of their tiles."""
+    level = make_level(wide_grid)
+    layout = drawn(window, level)
+    wall = pixel(window, *centre(layout, 0, 0))
+    pacgum = pixel(window, *centre(layout, 4, 1))
+    super_pacgum = pixel(window, *centre(layout, 1, 1))
+    assert wall != BLACK and pacgum != BLACK and super_pacgum != BLACK
+    assert pixel(window, *centre(layout, 3, 1)) == pacgum
+    for tile, lit in (((1, 1), True), ((4, 1), False)):
+        x, y = centre(layout, *tile)
+        assert (pixel(window, x + 20, y) != BLACK) is lit
+
+
+def test_eaten_pellet_disappears(window: Window, wide_grid: Grid) -> None:
+    """After the player eats a pacgum, its tile draws empty."""
+    level = make_level(wide_grid)
+    level.steer(Direction.LEFT)
+    level.update(TILE_TIME)
+    level.steer(Direction.RIGHT)
+    level.update(TILE_TIME * 4)
+    layout = drawn(window, level)
+    assert pixel(window, *centre(layout, 4, 1)) == BLACK
+
+
+def test_player_is_drawn_between_tiles(
+    window: Window, wide_grid: Grid
+) -> None:
+    """Half a tile of walking moves the sprite half a tile."""
+    level = make_level(wide_grid)
+    level.pellets.pacgums.clear()
+    level.steer(Direction.RIGHT)
+    level.update(TILE_TIME / 2)
+    layout = drawn(window, level)
+    middle = centre(layout, 5.5, 1)
+    assert pixel(window, *middle) != BLACK
+    assert pixel(window, layout.pixel(5, 1)[0] + 2, middle[1]) == BLACK
+
+
+def test_mouth_opens_towards_the_walking_direction(
+    window: Window, wide_grid: Grid
+) -> None:
+    """Walking left leaves the left side of the sprite open."""
+    level = make_level(wide_grid)
+    level.pellets.pacgums.clear()
+    level.steer(Direction.LEFT)
+    level.update(TILE_TIME / 4)
+    layout = drawn(window, level)
+    x, y = layout.pixel(*level.player.position)
+    middle = y + layout.tile // 2
+    assert pixel(window, x + layout.tile // 2 - 6, middle) == BLACK
+    assert pixel(window, x + layout.tile // 2 + 6, middle) != BLACK
+
+
+def test_real_maze_is_drawn_without_cuts(window: Window) -> None:
+    """The 21x15 level fills its area: border wall pixels are lit."""
+    grid = generate_grid(LevelConfig(21, 15), 42)
+    layout = drawn(window, make_level(grid))
+    assert pixel(window, layout.left, layout.top) != BLACK
+    last_x = layout.left + 43 * layout.tile - 1
+    last_y = layout.top + 31 * layout.tile - 1
+    assert pixel(window, last_x, last_y) != BLACK
+
+
+@pytest.mark.parametrize(
+    ("seconds", "text"),
+    [(90, "01:30"), (89.2, "01:30"), (0.4, "00:01"), (0, "00:00"),
+     (3599, "59:59")],
+)
+def test_time_format(seconds: float, text: str) -> None:
+    """Time shows as MM:SS, partial seconds rounded up."""
+    assert format_time(seconds) == text
+
+
+def strip_is_lit(window: Window) -> bool:
+    """Tell whether any pixel of the HUD strip is not black."""
+    return any(pixel(window, x, y) != BLACK
+               for x in range(0, 500, 2) for y in range(0, HUD_HEIGHT, 2))
+
+
+def test_hud_draws_in_the_top_strip(window: Window) -> None:
+    """Drawing the HUD lights pixels in the strip above the maze."""
+    window.clear()
+    assert not strip_is_lit(window)
+    Hud(window).draw(120, 3, 1, 90)
+    assert strip_is_lit(window)
+
+
+def test_cleared_message_covers_the_middle(window: Window) -> None:
+    """The cleared message lights pixels near the window center."""
+    window.clear()
+    Hud(window).draw_cleared()
+    middle_y = WINDOW_HEIGHT // 2
+    assert any(pixel(window, x, y) != BLACK
+               for x in range(400, 620) for y in range(middle_y - 10,
+                                                       middle_y + 10))
