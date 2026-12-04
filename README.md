@@ -29,6 +29,16 @@ The game is started with exactly one argument, the configuration file:
 python3 pac-man.py config.json
 ```
 
+### Controls
+
+| Key | Action |
+|---|---|
+| Arrow keys, W A S D, or Z Q S D | Move up, left, down, right |
+| Esc, or closing the window | Quit |
+
+A direction pressed while a wall is in the way is remembered and taken at the
+next opening; pressing the opposite direction turns around at once.
+
 ## Resources
 
 - [Pac-Man](https://en.wikipedia.org/wiki/Pac-Man) on Wikipedia.
@@ -132,8 +142,30 @@ The game state lives in plain classes with no graphics code:
 - **Lives.** The player starts with `lives` lives. Losing one sends it back to
   the spawn, keeping the score and the remaining pellets.
 
-Until the game window exists, `make run` prints the first level in ASCII:
-`#` wall, `.` pacgum, `o` super-pacgum, `P` player.
+### Graphics
+
+All drawing goes through `pacman/gfx.py`, the only module that imports
+pygame. The subject accepts a library like MLX if every function used has an
+MLX equivalent, so the layer exposes only these operations:
+
+| `gfx` | MLX |
+|---|---|
+| `Window(...)` as a context manager | `mlx_new_window`, `mlx_destroy_window` |
+| `Window.clear()` | `mlx_clear_window` |
+| `Image(w, h)`, `Image.put_pixel`, `Image.fill` | `mlx_new_image`, `mlx_pixel_put` / writes to the image data |
+| `Window.put_image` | `mlx_put_image_to_window` |
+| `Window.put_text` | `mlx_string_put` |
+| `Window.poll()`, `Window.closed` | `mlx_key_hook`, `mlx_hook` on window close |
+| `Window.present()` | end of the frame |
+
+Walls, pellets and the player are built once per level as images by writing
+pixels (`pacman/render.py`), then placed on the window each frame. pygame's
+`draw`, `sprite`, `mixer` and `time` modules are not used.
+
+The window is 1024x768 with a 48 px status strip (score, lives, level, time
+left). Tiles are square and as large as fit; the maze is centered below the
+strip. The game advances in fixed 1/120 s steps, so speed does not depend on
+the frame rate, and a frame longer than 0.25 s is cut to that.
 
 ## General Software Architecture
 
